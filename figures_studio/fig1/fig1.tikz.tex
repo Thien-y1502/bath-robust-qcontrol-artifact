@@ -1,0 +1,192 @@
+\documentclass[border=6pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc, fit, backgrounds}
+
+% Okabe-Ito colorblind-safe publication palette
+\definecolor{oiBlue}{HTML}{0072B2}
+\definecolor{oiBlueBg}{HTML}{EFF6FB}
+\definecolor{oiGreen}{HTML}{009E73}
+\definecolor{oiGreenBg}{HTML}{EEF8F4}
+\definecolor{oiOrange}{HTML}{D55E00}
+\definecolor{oiOrangeBg}{HTML}{FDF2EB}
+\definecolor{oiPurple}{HTML}{CC79A7}
+\definecolor{oiPurpleBg}{HTML}{FAF1F6}
+\definecolor{oiGold}{HTML}{B87D00}
+\definecolor{oiGoldBg}{HTML}{FDF8EA}
+\definecolor{oiSlate}{HTML}{2C3E50}
+\definecolor{oiSlateBg}{HTML}{F4F6F8}
+
+\newcommand{\btitle}[1]{{\rmfamily\fontsize{9.8}{11.5}\selectfont\bfseries #1}}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\rmfamily\fontsize{9.5}{11.5}\selectfont,
+  >=Stealth,
+  line cap=round,
+  line join=round,
+  oarr/.style={->, line width=1.15pt, rounded corners=3pt},
+  darr/.style={->, dashed, line width=1.10pt, rounded corners=3pt},
+  lblpill/.style={
+    font=\rmfamily\fontsize{8.8}{10.2}\selectfont\bfseries,
+    fill=white, inner sep=2.5pt, rounded corners=1.5pt, align=center
+  },
+  box/.style={
+    draw=#1, fill=#1Bg, line width=1.05pt, rounded corners=3.5pt,
+    inner sep=6.5pt, align=center
+  },
+  hdr/.style={
+    font=\rmfamily\fontsize{10.2}{12}\selectfont\bfseries, anchor=west
+  },
+  layerframe/.style={
+    draw=#1, fill=#1Bg!42!white, line width=1.15pt, dashed, rounded corners=5pt,
+    inner sep=10pt
+  }
+]
+
+% =====================================================================
+% LAYER 1 (LEFT COLUMN): OPEN-SYSTEM PHYSICS & HEOM GROUND TRUTH
+% Keep L1title strictly narrower than box width (5.65cm)!
+% =====================================================================
+\node[box=oiBlue, text width=5.65cm, minimum height=2.28cm] (spinboson) at (0, 0) {
+  \btitle{Driven Open Quantum Systems}\\[3pt]
+  1Q: $\mathcal{H}_S=\mathbb{C}^2$, $Q=\sigma_z$, $u_{x,y}\in[-2,2]$\\
+  2Q: $\mathcal{H}_S=\mathbb{C}^4$, $Q_{\mathrm{corr}}=\sigma_z\otimes I + 0.7\,I\otimes\sigma_z$\\
+  Drude--Lorentz bath $J_{\lambda,\gamma}(\omega)$, $\beta=0.5$
+};
+
+\node[box=oiGold, text width=5.65cm, minimum height=2.25cm, below=0.68cm of spinboson] (bathgrid) {
+  \btitle{Bath Uncertainty \& Lower-Tail Grid}\\[3pt]
+  $\theta=(\lambda,\gamma)\in[\lambda_{\min},\lambda_{\max}]\times[1,4]$\\
+  $16$-point grid $\Theta_{16}$ with $\mathrm{CVaR}_{0.25}$ objective\\
+  Worst-4 tail emphasis across $40$ steps
+};
+
+\node[box=oiSlate, text width=5.65cm, minimum height=2.35cm, below=0.68cm of bathgrid] (heom) {
+  \btitle{Depth-6 HEOM Ground Truth}\\[3pt]
+  $N_K=3$ Matsubara + terminator\\
+  1Q: $210$ ADOs ($840$-dim); 2Q: $3{,}360$-dim\\
+  Independent verification (no leakage)
+};
+
+\draw[oarr, oiBlue] (spinboson.south) -- (bathgrid.north);
+\draw[oarr, oiGold] (bathgrid.south) -- (heom.north);
+
+% =====================================================================
+% LAYER 2 (TOP RIGHT): CLASSICAL SEGMENT HYPERNETWORK (PER SEGMENT s)
+% =====================================================================
+\coordinate (Rleft) at ($(spinboson.east) + (1.65cm, 0)$);
+
+\node[box=oiBlue, text width=4.35cm, minimum height=2.45cm, anchor=north west] (xfeat)
+  at ($(Rleft |- spinboson.north) + (0.25cm, -0.05cm)$) {
+  \btitle{Normalized Input $\mathbf{x}_s$}\\[4pt]
+  Bath $\theta = (\lambda,\gamma)$\\
+  Segment pulse $\mathbf{u}_s / u_{\max}$\\
+  $8$ segments ($T=4$)
+};
+
+\node[box=oiBlue, text width=4.85cm, minimum height=2.45cm, anchor=north west] (hyper)
+  at ($(xfeat.north east) + (0.65cm, 0)$) {
+  \btitle{SiLU Hypernetwork \& $\tau_\theta$}\\[4pt]
+  2-layer MLP ($128$ 1Q / $160$ 2Q)\\
+  Maps $\theta \mapsto \tau_\theta = \frac{A_\theta A_\theta^\dagger}{\operatorname{Tr}(A_\theta A_\theta^\dagger)}$\\
+  Outputs $M_{s,k}$ and logits $a_{s,k}$
+};
+
+\node[box=oiBlue, text width=4.95cm, minimum height=2.45cm, anchor=north west] (qrsoft)
+  at ($(hyper.north east) + (0.65cm, 0)$) {
+  \btitle{QR Isometry \& Softmax}\\[4pt]
+  Phase-norm QR: $V_{s,k}^\dagger V_{s,k} = I_D$\\
+  Kraus: $\sum_{a=1}^r K_{s,k,a}^\dagger K_{s,k,a} = I_D$\\
+  Weights: $w_{s,k}\ge 0$, $\sum_k w_{s,k}=1$
+};
+
+\draw[oarr, oiBlue] (xfeat.east) -- (hyper.west);
+\draw[oarr, oiBlue] (hyper.east) -- (qrsoft.west);
+
+\node[hdr, text=oiBlue] (L1title) at ($(spinboson.north west) + (0, 0.48cm)$)
+  {Layer 1: Physics \& HEOM};
+\node[hdr, text=oiBlue] (L2title) at ($(xfeat.north west |- L1title.base)$)
+  {Layer 2: Classical Segment-Conditioned Hypernetwork (Per Segment $s$)};
+
+\begin{scope}[on background layer]
+  \coordinate (L2SE) at ($(qrsoft.south east) + (0.25cm, -0.25cm)$);
+  \node[layerframe=oiBlue, fit=(L2title)(xfeat)(hyper)(qrsoft)(L2SE)] (L2box) {};
+\end{scope}
+
+% =====================================================================
+% LAYER 3 (BOTTOM RIGHT): CPTP MEMORY RECURRENCE & AMORTIZATION
+% =====================================================================
+\coordinate (L3topY) at ($(L2box.south) + (0, -0.92cm)$);
+
+\node[box=oiGold, text width=4.35cm, minimum height=2.75cm, anchor=north west] (meminit)
+  at ($(xfeat.west |- L3topY) + (0, -0.58cm)$) {
+  \btitle{Memory Init \& Lag Buffer}\\[4pt]
+  $\Sigma_0 = \rho_0 \otimes \tau_\theta$ ($d_M=2$)\\
+  1Q $D=4$; 2Q $D=8$\\
+  Buffer $\{\Sigma_{t-k}\}_{k\in\mathcal{I}_t}$
+};
+
+\node[box=oiGreen, text width=4.85cm, minimum height=2.75cm, anchor=north west] (cptpstep)
+  at ($(meminit.north east) + (0.65cm, 0)$) {
+  \btitle{CPTP Mixture Step}\\[4pt]
+  $\Sigma_{t+1} = \sum_{k\in\mathcal{I}_t}\widetilde{w}_{t,k}\,\Phi_{s(t),k}(\Sigma_{t-k})$\\
+  Exact CPTP (Proposition~1)\\
+  No unphysical drift
+};
+
+\node[box=oiGreen, text width=4.95cm, minimum height=2.75cm, anchor=north west] (traceout)
+  at ($(cptpstep.north east) + (0.65cm, 0)$) {
+  \btitle{Partial Trace \& Bounds}\\[4pt]
+  $\widehat{\rho}_S(t+1)=\operatorname{Tr}_M \Sigma_{t+1}$\\
+  $0 \le \widehat{F} \le 1$ (Corollary~1)\\
+  $0\%$ hallucinations vs.\ GRU
+};
+
+% Amortization summary bar flush across Layer 3 bottom!
+\path let \p1=(meminit.west), \p2=(traceout.east), \n1={\x2-\x1-13pt} in
+  node[box=oiPurple, text width=\n1, minimum height=1.22cm, anchor=north west] (amort)
+  at ($(meminit.south west) + (0, -0.45cm)$) {
+  \btitle{Zero-Shot Multi-Target Amortization \& HEOM Audit}\\[2.5pt]
+  1Q ($K=12$ gates): $0.9159$--$0.9227$ $F$, $4.94\times$ CPU speedup \textbar\ 2Q ($\mathrm{CZ}$ $0.8584$, $\mathrm{CNOT}$ $0.8558$): $2.04\times$ GPU speedup vs.\ HEOM-GRAPE
+};
+
+\node[hdr, text=oiGreen] (L3title) at ($(meminit.north west) + (0, 0.42cm)$)
+  {Layer 3: CPTP Core};
+
+\begin{scope}[on background layer]
+  \coordinate (L3SW) at ($(amort.south west) + (-0.25cm, -0.25cm)$);
+  \coordinate (L3NE) at ($(traceout.north east |- L3title.north) + (0.25cm, 0.12cm)$);
+  \node[layerframe=oiGreen, fit=(L3title)(meminit)(cptpstep)(traceout)(amort)(L3SW)(L3NE)] (L3box) {};
+
+  % Make Layer 1 frame bottom 100% flush with Layer 3 frame bottom!
+  \coordinate (L1SW) at ($(heom.south west |- L3box.south) + (-0.25cm, 0)$);
+  \coordinate (L1NE) at ($(spinboson.north east) + (0.25cm, 0.72cm)$);
+  \node[layerframe=oiBlue, fit=(L1title)(spinboson)(bathgrid)(heom)(L1NE)(L1SW)] (L1box) {};
+\end{scope}
+
+% Strictly orthogonal connections Layer 1 -> Layer 2/3 & Layer 2 -> Layer 3 (ZERO crossings!)
+\coordinate (busInX)   at ($(L1box.east) + (0.45cm, 0)$);
+\coordinate (busGridX) at ($(L1box.east) + (0.72cm, 0)$);
+\draw[oarr, oiBlue] (spinboson.east) -- (spinboson.east -| busInX)   |- ($(xfeat.west) + (0, 0.30cm)$);
+\draw[oarr, oiGold] (bathgrid.east)  -- (bathgrid.east -| busGridX)  |- ($(xfeat.west) + (0, -0.35cm)$);
+\draw[darr, oiSlate] (heom.east)     -- (heom.east -| busInX)       |- (amort.west);
+
+% Orthogonal Layer 2 -> Layer 3 drops cleanly in the whitespace gap!
+\coordinate (gapY) at ($(L2box.south)!0.5!(L3box.north)$);
+\draw[darr, oiGold] (hyper.south) -- (hyper.south |- gapY) -| ($(meminit.north east) + (-0.25cm, 0)$)
+  node[pos=0.35, lblpill, text=oiGold] {$\tau_\theta$};
+
+\draw[oarr, oiBlue] (qrsoft.south) -- (qrsoft.south |- gapY) -| (cptpstep.north)
+  node[pos=0.35, lblpill, text=oiBlue] {$\{K_{s,k,a},\, w_{s,k}\}$};
+
+% Internal Layer 3 orthogonal arrows
+\draw[oarr, oiGold]  (meminit.east) -- (cptpstep.west);
+\draw[oarr, oiGreen] (cptpstep.east) -- (traceout.west);
+\draw[oarr, oiPurple] (traceout.south) -- (traceout.south |- amort.north);
+
+\end{tikzpicture}
+\end{document}

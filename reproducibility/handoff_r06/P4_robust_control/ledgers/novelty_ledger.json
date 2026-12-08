@@ -1,0 +1,71 @@
+{
+ "project_id": "QIN-P4-CONTROL",
+ "novelty_state": "SURVIVES_DOCUMENTED_SEARCH_BOUNDARY",
+ "candidate_contribution": "Bath-robust (worst-case / CVaR over spectral-density parameters) control of a qubit in a non-Markovian bath, optimised through an amortized surrogate whose predicted maps are CPTP for every control and bath parameter, with exact HEOM verification and a quantified surrogate-reality gap.",
+ "technical_obstruction": "Robust control over bath spectra needs many exact non-Markovian solves; existing surrogate-based controllers optimise at a fixed bath, predict only observables, enforce positivity softly, and report no quantitative gap to exact dynamics; robust open-system control methods assume Lindblad (Markovian) models.",
+ "new_technical_object": "Control-conditioned CPTP memory surrogate sigma_{t+1} = sum_k w_k(theta,u_t) Phi_k^{theta,u_t}(sigma_{t-k}) and a robust objective over theta in Theta evaluated on predicted dynamical maps.",
+ "mechanism": "Physical consistency bounds predicted fidelities in [0,1] and keeps predicted maps realisable; robust objective averages/minimises over bath uncertainty; HEOM verification bounds the true worst-case fidelity via |F - F_hat| <= D.",
+ "algorithmic_consequence": "Robust pulses at surrogate cost; a measurable exploitation gap G = F_hat - F per surrogate type.",
+ "gap_types": [
+  "scalability_resource_gap",
+  "theory_guarantee_gap",
+  "robustness_gap"
+ ],
+ "closest_work_ids": [
+  "LSTMcontrol2026",
+  "FPINN2026",
+  "RobustGate2024",
+  "RiskGRAPE2021",
+  "HEOMcontrol2018"
+ ],
+ "collision_searches": [
+  {
+   "type": "exact",
+   "query": "robust control non-Markovian bath spectral density uncertainty surrogate",
+   "outcome": "NO_MATERIAL_EQUIVALENT_FOUND"
+  },
+  {
+   "type": "mechanism",
+   "query": "LSTM predicted dynamics optimal control open quantum system",
+   "outcome": "PARTIAL_COLLISION_LSTM2026_FIXED_BATH_NO_ROBUSTNESS"
+  },
+  {
+   "type": "mechanism",
+   "query": "PINN non-Markovian dynamics and control",
+   "outcome": "PARTIAL_COLLISION_FPINN_SOFT_POSITIVITY_NO_HEOM"
+  },
+  {
+   "type": "objective",
+   "query": "robust gate open environment Legendre expansion; risk-sensitive GRAPE",
+   "outcome": "MARKOVIAN_OR_GENERIC_PRIOR_CREDITED"
+  },
+  {
+   "type": "adjacent_field",
+   "query": "distributionally robust surrogate optimal control; surrogate OOD exploitation",
+   "outcome": "CLASSICAL_CONTROL_PRIOR_CREDITED"
+  },
+  {
+   "type": "mathematical_equivalence",
+   "query": "ensemble control inhomogeneous quantum ensembles; sampling-based learning control",
+   "outcome": "ROBUST_OBJECTIVE_IS_ENSEMBLE_CONTROL_CREDITED (Ruths & Li; Chen et al. PRA 89, 023402, 2014)"
+  },
+  {
+   "type": "mathematical_equivalence",
+   "query": "offline model-based optimisation conservative objective models",
+   "outcome": "SURROGATE_EXPLOITATION_IS_OFFLINE_MBO_SHIFT_CREDITED (Trabucco et al. ICML 2021)"
+  }
+ ],
+ "reviewer2_attack": [
+  "HEOM-GRAPE is exact.",
+  "Any surrogate plus verification works.",
+  "Robust Lindblad control suffices.",
+  "Single qubit is a toy.",
+  "This is ensemble control plus offline MBO with a quantum surrogate."
+ ],
+ "surviving_differentiator": "Prior surrogate controllers optimise at fixed bath parameters and do not quantify the gap to exact dynamics; prior robust controllers use Markovian models. Here robustness is over non-Markovian spectral densities, the surrogate is physically consistent for every control and bath, and every reported pulse is verified with HEOM.",
+ "documented_search_boundary": "paper4_control/notes/01_direction_novelty_theory.md; full text read: arXiv 2602.04480, 2607.12567, 2410.01161.",
+ "unresolved_collision_risks": [
+  "HEOM-gradient robust control under terms not searched."
+ ],
+ "decision": "SURVIVES_DOCUMENTED_SEARCH_BOUNDARY"
+}

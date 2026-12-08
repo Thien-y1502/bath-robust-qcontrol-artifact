@@ -1,0 +1,28 @@
+{
+  "stem": "fig2",
+  "preset": "springer_snjnl",
+  "style_version": "V2_LaTeX_Serif_Ortho",
+  "generated_utc": "2026-12-08T20:52:05.532563+00:00",
+  "dpi_png": 600,
+  "outputs": {
+    "pdf": {
+      "file": "fig2.pdf",
+      "sha256": "00a5a81517045b6a5491f8d0af5fa4dc1f89f6d02fc558809c13928d84e81449"
+    },
+    "svg": {
+      "file": "fig2.svg",
+      "sha256": "6c43c9c62a8f401f2be1fc40cdef640591683f230ab92c55939ca84b700fff11"
+    },
+    "png": {
+      "file": "fig2.png",
+      "sha256": "5cb3c6e4f75052911e42ecc1553ed0c180f6a516982382bed55e56acb14e2dfa"
+    }
+  },
+  "source_csvs": [
+    {
+      "path": "plot_data.csv",
+      "sha256": "7a5c553f0319793912cbe74c7da1bac18d8d5cee9ee90b23fbf721c2adb6f216"
+    }
+  ],
+  "notes": "Paired X-gate fidelity and hallucination gap"
+}

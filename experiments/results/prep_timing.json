@@ -1,0 +1,17 @@
+{
+  "data_gen_4workers_s": 84.08399160002591,
+  "data_gen_880traj_single_thread_est_s": 336.33596640010364,
+  "surrogate_train": {
+    "CPTP-ME": {
+      "train_s": 369.78788130002795,
+      "val_err": 0.012602933682501316,
+      "n_params": 150992
+    },
+    "GRU": {
+      "train_s": 145.8865206000046,
+      "val_err": 0.03556692600250244,
+      "n_params": 70275
+    }
+  },
+  "cpu_threads_used": 1
+}

@@ -1,0 +1,182 @@
+{
+ "project_id": "QIN-P4-CONTROL",
+ "search_boundary": {
+  "date_started": "2026-10-25",
+  "last_refreshed": "2026-10-25",
+  "sources": [
+   "arXiv",
+   "APS",
+   "IOP NJP"
+  ],
+  "date_range": "2012-2026",
+  "query_families": [
+   "surrogate control open systems",
+   "robust control open systems",
+   "HEOM optimal control",
+   "surrogate exploitation"
+  ],
+  "forward_backward_snowballing": true,
+  "unresolved_access_gaps": []
+ },
+ "papers": [
+  {
+   "id": "LSTMcontrol2026",
+   "title": "Optimal control of open-quantum-system dynamics predicted by long short-term memory",
+   "year": 2026,
+   "venue": "Physical Review A (arXiv 2602.04480)",
+   "publication_type": "journal",
+   "doi": "10.48550/arXiv.2602.04480",
+   "primary_source": true,
+   "closest_work": true,
+   "problem": "control via LSTM-predicted non-Markovian dynamics",
+   "assumptions": [
+    "Lorentzian spectral density, master equation data"
+   ],
+   "technical_object": "LSTM over Pauli expectations with bath parameters as inputs",
+   "method": "Adam through surrogate",
+   "guarantee": "none",
+   "evaluation": "qubit adiabatic speedup, 4-site chain",
+   "limitations": [
+    "fixed-bath optimisation",
+    "observables only",
+    "no quantitative gap",
+    "out-of-range coupling"
+   ],
+   "verification_status": "PARTIAL"
+  },
+  {
+   "id": "FPINN2026",
+   "title": "Forked Physics-Informed Neural Networks for Non-Markovian Open Quantum Dynamics and Control",
+   "year": 2026,
+   "venue": "arXiv 2607.12567",
+   "publication_type": "preprint",
+   "doi": "10.48550/arXiv.2607.12567",
+   "primary_source": true,
+   "closest_work": true,
+   "problem": "joint simulation and control",
+   "assumptions": [
+    "weak-coupling QSD truncation"
+   ],
+   "technical_object": "forked PINN",
+   "method": "residual losses + terminal loss",
+   "guarantee": "none; soft positivity",
+   "evaluation": "two-qubit Bell preparation",
+   "limitations": [
+    "no HEOM",
+    "single runs",
+    "soft positivity"
+   ],
+   "verification_status": "PARTIAL"
+  },
+  {
+   "id": "RobustGate2024",
+   "title": "Robust Quantum Gate Preparation in Open Environments",
+   "year": 2024,
+   "venue": "arXiv 2410.01161",
+   "publication_type": "preprint",
+   "doi": "10.48550/arXiv.2410.01161",
+   "primary_source": true,
+   "closest_work": true,
+   "problem": "robust two-qubit gates",
+   "assumptions": [
+    "Lindblad"
+   ],
+   "technical_object": "Legendre expansion over uncertain parameters",
+   "method": "adaptive linearisation + QP",
+   "guarantee": "exponential convergence (regularity)",
+   "evaluation": "CNOT, SWAP",
+   "limitations": [
+    "Markovian"
+   ],
+   "verification_status": "PARTIAL"
+  },
+  {
+   "id": "RiskGRAPE2021",
+   "title": "Risk-sensitive optimization for robust quantum controls",
+   "year": 2021,
+   "venue": "Physical Review A 104, 012422",
+   "publication_type": "journal",
+   "doi": "10.1103/PhysRevA.104.012422",
+   "primary_source": true,
+   "closest_work": false,
+   "problem": "robust control under parameter uncertainty",
+   "assumptions": [
+    "sampled uncertainty"
+   ],
+   "technical_object": "risk-sensitive objective",
+   "method": "sampling GRAPE",
+   "guarantee": "none",
+   "evaluation": "gates",
+   "limitations": [
+    "not non-Markovian baths"
+   ],
+   "verification_status": "UNVERIFIED"
+  },
+  {
+   "id": "SLC2014",
+   "title": "Sampling-based learning control of inhomogeneous quantum ensembles",
+   "year": 2014,
+   "venue": "Physical Review A 89, 023402",
+   "publication_type": "journal",
+   "doi": "10.1103/PhysRevA.89.023402",
+   "primary_source": true,
+   "closest_work": false,
+   "problem": "robust control over parameter ensembles",
+   "assumptions": [
+    "closed or Markovian systems"
+   ],
+   "technical_object": "sampled generalized system",
+   "method": "gradient flow on sampled ensemble",
+   "guarantee": "none",
+   "evaluation": "ensembles",
+   "limitations": [
+    "no non-Markovian bath"
+   ],
+   "verification_status": "PARTIAL"
+  },
+  {
+   "id": "COMs2021",
+   "title": "Conservative Objective Models for Effective Offline Model-Based Optimization",
+   "year": 2021,
+   "venue": "ICML 2021 (PMLR 139)",
+   "publication_type": "conference",
+   "doi": "10.48550/arXiv.2107.06882",
+   "primary_source": true,
+   "closest_work": false,
+   "problem": "optimisers exploit learned-model errors",
+   "assumptions": [
+    "offline data"
+   ],
+   "technical_object": "conservative surrogate",
+   "method": "lower-bound training on adversarial designs",
+   "guarantee": "conservativeness (empirical)",
+   "evaluation": "design benchmarks",
+   "limitations": [
+    "not quantum"
+   ],
+   "verification_status": "PARTIAL"
+  },
+  {
+   "id": "HEOMcontrol2018",
+   "title": "Non-Markovianity in the optimal control of an open quantum system described by hierarchical equations of motion",
+   "year": 2018,
+   "venue": "New Journal of Physics",
+   "publication_type": "journal",
+   "doi": "10.1088/1367-2630/aab651",
+   "primary_source": true,
+   "closest_work": false,
+   "problem": "HEOM optimal control",
+   "assumptions": [
+    "known bath"
+   ],
+   "technical_object": "HEOM-based control",
+   "method": "optimal control theory",
+   "guarantee": "exact model",
+   "evaluation": "spin-boson-type",
+   "limitations": [
+    "no robustness, expensive"
+   ],
+   "verification_status": "UNVERIFIED"
+  }
+ ]
+}

@@ -1,0 +1,28 @@
+{
+  "stem": "fig4",
+  "preset": "springer_snjnl",
+  "style_version": "V2_LaTeX_Serif_Ortho",
+  "generated_utc": "2026-12-08T20:52:12.465793+00:00",
+  "dpi_png": 600,
+  "outputs": {
+    "pdf": {
+      "file": "fig4.pdf",
+      "sha256": "1b9bceb2059c480a74d77d64d8f5f6cdbf0709fafaa6be5c27aec7e68fa63d65"
+    },
+    "svg": {
+      "file": "fig4.svg",
+      "sha256": "9d218e56fad7d10ea8c6ddad55bcc270470bad6457f60168ab921727f4e8f0d3"
+    },
+    "png": {
+      "file": "fig4.png",
+      "sha256": "82bb60c61e13cb65e7e507407c66e6069355fd241e1668ad44d9bfbbdf050e95"
+    }
+  },
+  "source_csvs": [
+    {
+      "path": "plot_data.csv",
+      "sha256": "7f37ecd17778d680edeefd95945d77f8266df262c7d2083d732c96f0199595f4"
+    }
+  ],
+  "notes": "Measured fixed-CPU wall-clock amortization"
+}

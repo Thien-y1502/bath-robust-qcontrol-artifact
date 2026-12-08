@@ -1,0 +1,38 @@
+{
+  "data_meta.json": {
+    "bytes": 124,
+    "sha256": "1d4fa0abbf52b5fdaf2d781aa8c2df9baf61da47e2167dfa582a7a8830fefb97"
+  },
+  "pilot_lrs.json": {
+    "bytes": 303,
+    "sha256": "b340a8b06a9a70b9acd0a6e792dd86000ff8679b32bc7760203154d0c643af5d"
+  },
+  "pulses_2q.json": {
+    "bytes": 17646,
+    "sha256": "090248e308d129714df55b55ebda70e188ce08a63832969e26e9a8ed8cf2881d"
+  },
+  "surrogate_test_accuracy.csv": {
+    "bytes": 888,
+    "sha256": "593e3a191c65d6a1458690f93b368e6f70bb91936215bb4bc94613a288bbaff9"
+  },
+  "surrogate_train_timing.csv": {
+    "bytes": 466,
+    "sha256": "b6d07f918db98c38579f53a9f3dc963d5f4a7380eaab6d1cf710869cc587c32f"
+  },
+  "two_qubit_report.json": {
+    "bytes": 439,
+    "sha256": "9e876585e5d0ff2acd735daaa6c5336cfa5ec53104b729a91be378d0f48c739e"
+  },
+  "two_qubit_summary.csv": {
+    "bytes": 1026,
+    "sha256": "21a5c5e8bd0e4fa12a4a6471aeb204d3440d7909d51e048c621a222d6a06d6c5"
+  },
+  "two_qubit_verification.csv": {
+    "bytes": 36692,
+    "sha256": "f86bc061b5c225586eaee2a3643b9af1e53444abbb66417e839b30ca1977df14"
+  },
+  "two_qubit_wallclock_amortization.csv": {
+    "bytes": 362,
+    "sha256": "19a7612bfe8a58578d5813981e65a87d0d94d4b2d4e0184d97f73832c80a770f"
+  }
+}

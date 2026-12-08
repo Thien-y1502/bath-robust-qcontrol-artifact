@@ -1,0 +1,28 @@
+{
+  "stem": "fig6",
+  "preset": "springer_snjnl",
+  "style_version": "V2_LaTeX_Serif_Ortho",
+  "generated_utc": "2026-12-08T20:52:19.562778+00:00",
+  "dpi_png": 600,
+  "outputs": {
+    "pdf": {
+      "file": "fig6.pdf",
+      "sha256": "e2338dc1f2960c4ce1d9fe6874a6878f9c52ff42e8520335115244b4c9aa37ed"
+    },
+    "svg": {
+      "file": "fig6.svg",
+      "sha256": "625a90994cd19ee430f48b1be265c7ab4764ce48a8c7dab727cdde041e29dc3b"
+    },
+    "png": {
+      "file": "fig6.png",
+      "sha256": "7aaee767a8c8fcad189a5c7fcda235967f938cc052ec8f572c7499343d1f02db"
+    }
+  },
+  "source_csvs": [
+    {
+      "path": "plot_data.csv",
+      "sha256": "da220bc532fea3e685ab5608cd796b2a429594d556cbd6f2c399975e545a0c8e"
+    }
+  ],
+  "notes": "Optimized piecewise-constant control waveforms"
+}

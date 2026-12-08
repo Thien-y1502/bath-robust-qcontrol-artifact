@@ -1,0 +1,679 @@
+\documentclass[pdflatex]{sn-jnl}
+\usepackage[utf8]{inputenc}
+\usepackage[numbers]{natbib}
+\usepackage{graphicx,booktabs,multirow,array,tabularx}
+\usepackage{amsmath,amssymb,amsfonts,amsthm,mathtools,bm,mathrsfs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit,backgrounds,shapes.geometric}
+\usepackage{algorithm,algpseudocode}
+\usepackage{microtype}
+\usepackage{url}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\id}{\mathbb{I}}
+\newcommand{\cH}{\mathcal{H}}
+\newcommand{\cE}{\mathcal{E}}
+\newcommand{\cL}{\mathcal{L}}
+\newcommand{\cC}{\mathcal{C}}
+\newcommand{\cD}{\mathcal{D}}
+\newcommand{\cU}{\mathcal{U}}
+\newcommand{\cF}{\mathcal{F}}
+\newcommand{\cT}{\mathcal{T}}
+\newcommand{\cI}{\mathcal{I}}
+\newcommand{\cV}{\mathcal{V}}
+\newcommand{\ket}[1]{\lvert #1\rangle}
+\newcommand{\bra}[1]{\langle #1\rvert}
+\newcommand{\braket}[2]{\langle #1\mid #2\rangle}
+\newcommand{\op}[1]{\lvert #1\rangle\!\langle #1\rvert}
+\newcommand{\on}{\operatorname{on}}
+\theoremstyle{plain}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{remark}{Remark}
+\raggedbottom
+\begin{document}
+\title[Bath-Robust Non-Markovian Quantum Control]{Physically Consistent Quantum Memory Surrogates for Bath-Robust Non-Markovian Gate Control}
+\author*[1]{\fnm{Nguyen Minh} \sur{Tuan}}\email{minhtuan@ptit.edu.vn}
+\author[1]{\fnm{Bui Phi} \sur{Hung}}\email{n23dcat028@student.ptithcm.edu.vn}
+
+\affil*[1]{\orgdiv{Quantum Intelligence Algorithms Laboratory, Department of Information Technology, Faculty of Information Technology},
+\orgname{Posts and Telecommunications Institute of Technology},
+\orgaddress{\city{Ho Chi Minh City}, \postcode{70000}, \country{Viet Nam}}}
+\abstract{Robust quantum-gate control in a non-Markovian environment requires a pulse that remains effective when the bath spectral parameters are uncertain. Direct optimization through hierarchical equations of motion (HEOM) can accommodate such dynamics, although repeated propagation across an environmental ensemble incurs substantial numerical cost. Learned dynamics offer an alternative, but unconstrained predictions may cease to represent physical quantum channels precisely where an optimizer seeks favorable controls. A control-conditioned completely positive and trace-preserving (CPTP) memory-embedding surrogate is examined for a driven qubit coupled to a Drude--Lorentz bath. The learned channel is differentiated through a lower-tail conditional-value-at-risk objective over a 16-point bath grid; optimized pulses are subsequently assessed using independent depth-six HEOM calculations on two sets of 25 bath parameters. The surrogate-based controller achieves mean HEOM-verified average gate fidelity 0.9217 on the first set, compared with 0.9223 from a direct HEOM-gradient controller, and 0.9290 versus 0.9290 on the second set. Relative reductions in mean gate infidelity reach 34.8\% against an unconstrained gated recurrent surrogate and 34.7\% against a higher-budget CMA-ES reference on the first set. Prediction--verification discrepancies and invalid extrapolations of the unconstrained surrogate expose the relevance of channel structure during optimization. The results support reliable, resource-aware pulse search for the specified one-qubit, finite-bath-ensemble setting without establishing a uniform guarantee over a continuous uncertainty region.}
+\keywords{Non-Markovian quantum control; hierarchical equations of motion; completely positive quantum channels; quantum memory embedding; robust optimization; average gate fidelity}
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+The ability to shape quantum evolution with externally applied fields is fundamental to quantum information processing, sensing, and coherent spectroscopy. A nominal control pulse is often derived from an isolated Hamiltonian, whereas an implemented device interacts with uncontrolled environmental degrees of freedom. The resulting decoherence can alter both the final gate and the intermediate path through state space. When environmental correlations persist on the timescale of the operation, the conventional memoryless approximation may fail to represent the response of the driven subsystem. In such circumstances, a single pulse designed for one nominal environment can be unreliable across experimentally plausible bath realizations \cite{Breuer2016,Rivas2014,Pollock2018}.
+
+A structured Drude--Lorentz bath models dissipative correlations through coupling strength and cutoff frequency. Altering either parameter changes the controlled reduced evolution without changing the physical qubit. HEOM captures such memory through a coupled auxiliary-state hierarchy beyond a memoryless Lindblad equation \cite{Tanimura1989,Tanimura2020,Lambert2023}. Robust pulse search repeatedly solves this hierarchy over environmental samples, motivating an amortized dynamical representation.
+
+Established gradient-based approaches have demonstrated effective open-system control with HEOM or related dynamical representations \cite{Mangaud2018,Khaneja2005,Machnes2011,Butler2024,Ortega2024}. Reduced-order non-Markovian models and process-tensor representations likewise offer reusable descriptions of environmental influence \cite{Luchnikov2024,Strathearn2018,Ortega2024}. A separate line of work applies recurrent neural networks to accelerate predicted open-system evolution and control \cite{Zhong2026}. A learned predictor is attractive because gradients with respect to a pulse can be evaluated without repeatedly invoking the reference solver. Nonetheless, control optimization poses a demanding test of a predictor: the objective actively directs the pulse toward trajectories that appear favorable under the learned dynamics. Small average errors measured on random pulses cannot, by themselves, ensure small errors at the pulses selected by the optimizer.
+
+Physical constraints provide a principled way to delimit the output of a learned quantum model. A completely positive and trace-preserving (CPTP) channel maps density operators to density operators even after extension by an arbitrary reference system. Kraus and Stinespring representations make such constraints constructive rather than penalty-based \cite{Choi1975,Nielsen2002}. The structural guarantee differs from predictive accuracy: two valid quantum channels can still have markedly different actions. A physically consistent surrogate therefore supplies an exact validity property, while fidelity and control quality must continue to be established through comparison with the reference quantum dynamics.
+
+The present study examines a control-conditioned quantum memory surrogate within an explicitly risk-sensitive gate-control problem. A driven qubit interacts with a Drude--Lorentz bath, with uncertain coupling strength and cutoff frequency. The surrogate maps both control segments and bath parameters to CPTP channels on an enlarged system--memory space and predicts reduced states by tracing out the auxiliary memory. A common eight-segment pulse is optimized for the least favorable quarter of a 16-point bath grid. Every optimized pulse is then propagated with HEOM independently of the learned model and compared against direct HEOM-gradient control, a GRU surrogate, Markovian control, derivative-free methods, and simpler references.
+
+The scientific contributions are threefold. First, a robust gate-control formulation is established around a control-conditioned CPTP memory representation, distinguishing the inherited channel construction from the bath-uncertainty optimization objective. Second, the mathematical relationship between the Kraus construction, state-space validity, four-input channel reconstruction, and observable prediction error is developed with explicit assumptions. Third, HEOM-verified performance is reported across independently sampled bath points, including direct GRAPE comparison, surrogate prediction errors, robust versus nominal optimization, and measured solver-use requirements. The reported performance is specific to the simulated qubit, fixed thermal condition, and finite verification sets; no continuous-domain or many-qubit guarantee is inferred.
+
+\section{Related Work and Positioning}\label{sec:related}
+\subsection{Non-Markovian dynamical representations for control}
+The emergence of memory effects from structured reservoirs is well established in open quantum systems \cite{Breuer2016,Rivas2014}. HEOM originated from hierarchical treatments of Gaussian environments and has subsequently evolved into an accurate numerical framework for dissipative dynamics \cite{Tanimura1989,Tanimura2020}. Mangaud and colleagues developed optimal control using HEOM and related the controlled motion of a two-level subsystem to signatures of environmental information backflow \cite{Mangaud2018}. Such work demonstrates that direct propagation can account for non-Markovian environmental effects during control design; the present comparison therefore includes an HEOM-gradient reference rather than relying solely on computationally weaker search heuristics.
+
+More recent methods compress environmental influence before control optimization. Reduced-order modeling was applied by Luchnikov and colleagues to subsystem control within quantum many-body systems, allowing gradients to be computed through a compact dynamical description \cite{Luchnikov2024}. Butler and colleagues used process-tensor gradients to optimize operations in a non-Markovian setting and identified nontrivial performance trade-offs \cite{Butler2024}. Ortega-Taberner and colleagues showed how several non-Markovian control methods can be expressed through matrix-product-operator process tensors, clarifying both backpropagation and computational scaling \cite{Ortega2024}. Consequently, reuse of environmental information is not exclusive to neural surrogates. Comparisons with a particular HEOM implementation should not be generalized into superiority over all compressed-environment methods.
+
+\subsection{Learned quantum evolution and physical consistency}
+Neural dynamical surrogates can interpolate input--output relations under changing controls and environmental conditions. Zhong and Wang studied control using long short-term-memory predictions for open quantum systems and incorporated environmental parameters into the recurrent-model input, with dynamical checks performed on selected controls \cite{Zhong2026}. Accordingly, environmental conditioning or subsequent numerical verification, considered separately, does not establish a unique contribution. The distinction examined here lies in the hard-CPTP reduced-channel representation, explicit bath-ensemble control objective, and quantitative comparison between predicted and HEOM-verified gate quality.
+
+A general recurrent predictor of Bloch coordinates can yield states outside the Bloch ball unless physical admissibility is imposed. The issue arises because unconstrained coordinates need not satisfy positivity of the reconstructed density operator. A quantum-channel representation avoids such impossible outputs by design, although a physical output range does not imply accurate extrapolation under optimized controls. Choi's characterization of complete positivity and the channel-fidelity relations developed by Nielsen and Horodecki provide the mathematical foundation for the distinction \cite{Choi1975,Nielsen2002,Horodecki1999}. The present comparison isolates the observed behavior of two trained representations; differences in architecture and parameter count prevent a causal attribution of all empirical gains solely to complete positivity.
+
+\subsection{Robust and risk-sensitive quantum control}
+Sampling-based learning control was introduced to address uncertainty across inhomogeneous quantum ensembles \cite{Chen2014}. Risk-sensitive gradient methods later emphasized the role of low-performing uncertainty samples in quantum-control optimization \cite{GeWu2021}. The general rationale also connects to conditional value-at-risk optimization, in which the lower tail of desirable outcomes can be emphasized rather than maximizing only the expectation \cite{Rockafellar2000}. Such objectives are established mathematical tools, not new contributions of the present study. The distinctive question concerns use of the objective through a physically constrained, reusable approximation to non-Markovian evolution.
+
+The closest technical approaches differ along the representation of memory, the nature of environmental uncertainty, the availability of direct reference gradients, and the level at which physical validity is enforced. Table~\ref{tab:prior} summarizes the relevant distinction without presuming that an untested method would perform poorly under the present numerical conditions.
+\begin{table}[htbp]
+\caption{Method distinctions in non-Markovian control; references are not compared experimentally on a common benchmark.}\label{tab:prior}
+\centering\footnotesize
+\begin{tabular}{p{3.15cm}p{3.0cm}p{4.3cm}}
+\toprule
+Direction & Dynamical representation & Relation to the present setting\\
+\midrule
+HEOM optimal control \cite{Mangaud2018} & Explicit hierarchical bath dynamics & Direct model-based control; motivates the expensive-solver comparator.\\
+Reduced-order control \cite{Luchnikov2024} & Compressed non-Markovian subsystem model & Establishes that reusable memory models can enable gradients.\\
+Process-tensor control \cite{Butler2024,Ortega2024} & Reusable environmental process tensors & Provides alternative non-Markovian gradient machinery not numerically tested here.\\
+LSTM-assisted control \cite{Zhong2026} & Learned recurrent dynamical predictions & Shows environmental conditioning and controlled prediction; no equivalence to hard-CPTP channel structure is assumed.\\
+Risk-sensitive control \cite{GeWu2021} & Sampled uncertainty and tail-aware objective & Establishes the optimization principle used in the bath ensemble.\\
+Present investigation & Control-conditioned CPTP memory surrogate & Evaluates a single robust gate pulse over uncertain spectra with independent HEOM verification.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Microscopic Open-System Model and Gate-Control Task}\label{sec:physics}
+\subsection{Driven qubit and Drude--Lorentz environment}
+The reduced subsystem occupies the Hilbert space $\cH_S\cong\mathbb C^2$, whereas the bosonic environment is represented by $\cH_B$. In units with $\hbar=1$, the composite dynamics arise from
+\begin{equation}\label{eq:hamiltonian}
+H_{SB}^{\mathrm{tot}}(t)=H_S(t)\otimes\id_B+\id_S\otimes H_B+Q\otimes B,\quad
+H_S(t)=u_x(t)\sigma_x+u_y(t)\sigma_y,\quad Q=\sigma_z.
+\end{equation}
+The $x$- and $y$-axis controls manipulate the qubit transversely to the bath-coupling operator $Q$. The Pauli commutators $[\sigma_x,\sigma_z]=-2i\sigma_y$ and $[\sigma_y,\sigma_z]=2i\sigma_x$ show that the imposed control and environmental coupling cannot, in general, be diagonalized simultaneously. Consequently, the bath-induced motion depends on the applied pulse, beyond an uncontrolled free-decay correction.
+
+The reference environment is specified by the Drude--Lorentz spectral density
+\begin{equation}\label{eq:spectral}
+J_{\lambda,\gamma}(\omega)=\frac{2\lambda\gamma\omega}{\omega^2+\gamma^2},\qquad \omega\ge 0,
+\end{equation}
+with coupling or reorganization parameter $\lambda>0$ and frequency cutoff $\gamma>0$. The inverse temperature is fixed to $\beta=0.5$; only $\lambda$ and $\gamma$ vary during optimization and evaluation. A larger $\lambda$ increases the spectral weight for fixed $\gamma$, whereas $\gamma$ changes the characteristic bath correlation timescale. Neither parameter changes the system dimension, yet both alter the control-dependent reduced evolution generated by Equation~\eqref{eq:hamiltonian}.
+
+For a thermal Gaussian bath, the two-time correlation function can be written in the form
+\begin{equation}\label{eq:correlation}
+C_{\theta}(t)=\frac{1}{\pi}\int_0^\infty \dd\omega\, J_{\theta}(\omega)
+\left[\coth\!\left(\frac{\beta\omega}{2}\right)\cos(\omega t)-i\sin(\omega t)\right],\qquad \theta=(\lambda,\gamma).
+\end{equation}
+The complex correlation distinguishes fluctuating and dissipative bath contributions through the real and imaginary parts. Correlations extending beyond the characteristic control update time create an opportunity for memory-dependent responses. A finite memory representation can approximate the influence of such correlations without explicitly retaining an infinite bosonic Hilbert space. The structural consequences for the reduced channel require care: non-Markovian memory does not, by definition, imply an unphysical or non-CPTP finite-time map \cite{Breuer2016,Pollock2018}.
+
+The conceptual system--environment coupling is summarized in Figure~\ref{fig:physical_schematic}. Solid arrows indicate modeled Hamiltonian interactions; no measurement channel or external feedback is implied by the environmental coupling diagram.
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[>=Stealth,node distance=14mm,scale=.95, every node/.style={transform shape},
+ sys/.style={draw=black!70,fill=blue!6,rounded corners=2pt,minimum width=24mm,minimum height=12mm,align=center},
+ bath/.style={draw=black!65,fill=gray!8,rounded corners=2pt,minimum width=34mm,minimum height=15mm,align=center}]
+\node[sys] (s) {Qubit $S$\\$\cH_S\cong\mathbb C^2$};
+\node[bath,right=30mm of s] (b) {Bosonic bath $B$\\$J_{\lambda,\gamma}(\omega)$};
+\draw[<->,thick] (s.east) -- node[above,fill=white,inner sep=2pt] {$Q\otimes B$, $Q=\sigma_z$} (b.west);
+\draw[->,thick,blue!75!black] ($(s.north)+(0,1.15)$)--node[right,align=left]{$u_x(t)\sigma_x$\\$+u_y(t)\sigma_y$}(s.north);
+\node[below=7mm of s,align=center] {$\rho_S(t)=\Tr_B\rho_{SB}(t)$};
+\node[below=7mm of b,align=center] {$\theta=(\lambda,\gamma)$, $\beta=0.5$};
+\end{tikzpicture}
+\caption{Hamiltonian configuration underlying the numerical study: a controlled qubit couples through $\sigma_z$ to an uncertain Drude--Lorentz environment. The arrows encode physical coupling and applied control, not a learned-model data flow.}\label{fig:physical_schematic}
+\end{figure}
+
+\subsection{Hierarchical equations of motion as the physical reference}
+For a factorized initial state $\rho_{SB}(0)=\rho_0\otimes\rho_B^{\beta}$, the reduced dynamics are obtained by tracing the composite evolution. HEOM replaces direct bosonic-state enumeration with a hierarchy of auxiliary density operators (ADOs), associated with a suitable exponential expansion of Equation~\eqref{eq:correlation}. For the Drude--Lorentz correlation, the decay rates contain a characteristic Drude rate $\nu_0=\gamma$ and Matsubara frequencies $\nu_j=2\pi j/\beta$ for positive integer $j$ \cite{Tanimura2020,Lambert2023}. Complex amplitudes $c_j$ determine the relative contribution of the corresponding exponential terms:
+\begin{equation}\label{eq:expansion}
+C_{\theta}(t)\approx\sum_{j=0}^{N_K}c_j(\theta,\beta)e^{-\nu_jt}+C_{\mathrm{tail}}(t),\qquad N_K=3.
+\end{equation}
+The residual correlation $C_{\mathrm{tail}}$ is represented by the terminator used with the finite Matsubara expansion. The expansion is an approximation selected for the numerical bath representation; neither $N_K=3$ nor a hierarchy depth of six implies analytical exactness for an arbitrary parameter region.
+
+Writing $\mathbf n=(n_0,\ldots,n_{N_K})$ for a multi-index, a conventional bosonic HEOM structure is
+\begin{align}\label{eq:heom}
+\frac{\dd\rho_{\mathbf n}}{\dd t}={}&-\left(i\cL_S(t)+\sum_{j=0}^{N_K}n_j\nu_j\right)\rho_{\mathbf n}
+-i\left[Q,\sum_{j=0}^{N_K}\rho_{\mathbf n+\mathbf e_j}\right]\nonumber\\
+&-i\sum_{j=0}^{N_K}n_j\big(c_jQ\rho_{\mathbf n-\mathbf e_j}-c_j^*\rho_{\mathbf n-\mathbf e_j}Q\big)+\cT_{\mathrm{tail}}(\rho_{\mathbf n}),
+\end{align}
+where $\cL_S(t)X=[H_S(t),X]$, $\mathbf e_j$ denotes the unit multi-index, and $\cT_{\mathrm{tail}}$ denotes the local contribution generated by the chosen terminator. The physical reduced state corresponds to the root ADO, $\rho_S(t)=\rho_{\mathbf0}(t)$. Higher ADOs encode correlations that influence the physical state through neighboring hierarchy levels. Equation~\eqref{eq:heom} is a schematic representation of the conventional hierarchy; numerical results use the concrete QuTiP Drude--Lorentz bath and HEOM solver \cite{Johansson2013,Lambert2023}, including the library's sign and normalization conventions.
+
+The numerical calculations employ a hierarchy cutoff $\sum_j n_j\le6$, three Matsubara terms, and the bath terminator, with QuTiP's adaptive propagator tolerances $10^{-9}$ absolute and $10^{-7}$ relative. Forty equally spaced output intervals of length $\Delta t=0.1$ cover the control duration $T=4$. These settings define the reference calculation used to create training trajectories and to evaluate the finalized pulses. A separate direct-gradient comparison operates at hierarchy depth four and employs a fourth-order Runge--Kutta discretization before final verification at depth six; the distinction is addressed explicitly in Section~\ref{sec:results}.
+
+The hierarchy contains physical and auxiliary objects with different roles. Individual ADOs above the root are not generally normalized density matrices, and positivity of an arbitrary ADO is not a physical requirement. The reduced state obtained from a converged physical evolution, by contrast, is a density operator. Keeping this distinction prevents a common but consequential error when comparing an HEOM hierarchy to a learned quantum memory: the learned auxiliary state is deliberately constructed to be a normalized state, whereas the HEOM ADOs are algebraic devices for representing bath correlations.
+
+\subsection{Gate fidelity and bounded control problem}
+The control duration is partitioned into $N_s=8$ equal segments of width $\delta=T/N_s=0.5$. For each segment $s\in\{0,\ldots,7\}$ and axis $a\in\{x,y\}$, an unconstrained parameter $z_{s,a}\in\mathbb R$ determines the experimental control variable through
+\begin{equation}\label{eq:controls}
+u_a(t)=u_{s,a}=u_{\max}\tanh(z_{s,a}),\quad t\in[s\delta,(s+1)\delta),\qquad u_{\max}=2.
+\end{equation}
+The hyperbolic-tangent map enforces the independent componentwise bounds $|u_x|<2$ and $|u_y|<2$. No additional bound on the Euclidean norm $\sqrt{u_x^2+u_y^2}$ is imposed. The initialized closed-system reference is a constant $u_x=\pi/8$, $u_y=0$, producing the desired $X$ rotation in the absence of environmental coupling.
+
+The target gate is
+\begin{equation}\label{eq:utarget}
+U_X=\exp\left(-\frac{i\pi}{2}\sigma_x\right)=-i\sigma_x.
+\end{equation}
+For a trace-preserving channel $\cE_{\theta,\mathbf u}$ generated at final time $T$, the performance measure is the average pure-state gate fidelity with respect to $U_X$:
+\begin{equation}\label{eq:faverage}
+F_{\mathrm{avg}}(\cE,U_X)=\int \dd\psi\,\bra\psi U_X^\dagger\cE(\op\psi)U_X\ket\psi.
+\end{equation}
+The integral is over Haar-distributed pure qubit states. In dimension $d=2$, the quantity can be evaluated from entanglement fidelity $F_e$ by the standard relation \cite{Horodecki1999,Nielsen2002}
+\begin{equation}\label{eq:fent}
+F_{\mathrm{avg}}=\frac{dF_e+1}{d+1}=\frac{2F_e+1}{3},\quad
+F_e=\frac{1}{d^2}\sum_{i,j=0}^{d-1}\Tr\left[\big(U_XE_{ij}U_X^\dagger\big)^\dagger\cE(E_{ij})\right],
+\end{equation}
+where $E_{ij}=\ket i\bra j$. Formula~\eqref{eq:fent} is applied to the linear map reconstructed from four tomographic inputs. A learned nonlinear predictor can also be interpolated through four outputs, but the resulting numerical score need not represent the fidelity of a physical channel.
+
+The bath-parameter uncertainty set is the compact rectangle
+\begin{equation}\label{eq:uncertainty}
+\Theta=[0.01,0.05]\times[1,4],\qquad\theta=(\lambda,\gamma).
+\end{equation}
+For each allowed control, the physical fidelity is $F_{\theta}(\mathbf u)=F_{\mathrm{avg}}(\cE_{\theta,\mathbf u},U_X)$. The goal is one bounded pulse that performs well for many $\theta$ values, not a distinct pulse fitted to every bath point. Since the optimization objective uses a finite bath grid, subsequent robustness results refer to the optimized grid and the separately sampled verification sets, not to a certified infimum over every point in $\Theta$.
+
+\section{Control-Conditioned Quantum Memory Representation}\label{sec:surrogate}
+\subsection{Extended-state channel construction}
+A physical reduced channel is obtained by specifying a quantum state of the auxiliary memory, evolving the joint system, and tracing out the memory. The surrogate follows the same structural principle while learning the joint operators from trajectories. Let $\cH_M\cong\mathbb C^{d_M}$ with $d_M=2$ and set $D=\dim(\cH_S\otimes\cH_M)=4$. For bath parameter $\theta$, the auxiliary initial state $\tau_{\theta}\in\mathbb C^{d_M\times d_M}$ is generated from a learned complex matrix $A_{\theta}$ through
+\begin{equation}\label{eq:tau}
+\tau_{\theta}=\frac{A_{\theta}A_{\theta}^{\dagger}}{\Tr(A_{\theta}A_{\theta}^{\dagger})},\qquad
+\Sigma_0=\rho_0\otimes\tau_{\theta}.
+\end{equation}
+An additive identity component in the implementation of $A_{\theta}$ stabilizes initialization. Equation~\eqref{eq:tau} enforces positivity and unit trace without a learned penalty. More importantly, $\tau_\theta$ is fixed for all input qubit states at the same $\theta$, a necessary condition for a single linear channel on the physical qubit to emerge from the enlarged dynamics.
+
+The environment-conditioned gate parameters are produced by a hypernetwork. Each of the eight control segments contributes a four-dimensional feature vector containing the two normalized bath parameters and the two rescaled control amplitudes:
+\begin{equation}\label{eq:features}
+\mathbf x_s=\left(
+\frac{\lambda-\lambda_{\min}}{\lambda_{\max}-\lambda_{\min}},\ 
+\frac{\gamma-\gamma_{\min}}{\gamma_{\max}-\gamma_{\min}},\ 
+\frac{u_{s,x}}{u_{\max}},\ 
+\frac{u_{s,y}}{u_{\max}}\right)^{\!\top}.
+\end{equation}
+A two-hidden-layer multilayer perceptron with SiLU activations maps $\mathbf x_s$ to unconstrained complex operator coefficients and real mixture logits. The operator coefficients are collected into $M_{s,k}\in\mathbb C^{rD\times D}$, where $r=4$ is the Kraus rank and $k\in\{0,\ldots,W-1\}$ indexes one of $W=8$ memory branches. A QR factorization defines
+\begin{equation}\label{eq:qr}
+M_{s,k}=Q_{s,k}R_{s,k},\qquad
+V_{s,k}=Q_{s,k}\,\mathrm{diag}\!\left(\frac{\overline{R_{jj}}}{|R_{jj}|}\right),\qquad
+V_{s,k}^{\dagger}V_{s,k}=I_D,
+\end{equation}
+where the diagonal factors use a numerical lower cutoff at zero. In floating-point arithmetic the phase normalization is regularized; mathematically, the QR columns are orthonormal, and multiplication by unit-modulus phases preserves the isometry property. The $rD$ rows of $V_{s,k}$ are grouped into $r$ matrices $K_{s,k,a}\in\mathbb C^{D\times D}$, providing the identity
+\begin{equation}\label{eq:kraus}
+\sum_{a=1}^{r}K_{s,k,a}^{\dagger}K_{s,k,a}=I_D,
+\qquad
+\Phi_{s,k}(X)=\sum_{a=1}^{r}K_{s,k,a}XK_{s,k,a}^{\dagger}.
+\end{equation}
+Each $\Phi_{s,k}$ acts on the enlarged qubit--memory state and is CPTP by construction. In the numerical architecture, an identity-like matrix is added to the raw operator stack before QR, improving the initial conditioning of the channel parameterization. The mathematical property in Equation~\eqref{eq:kraus} does not depend on the subsequent optimization objective.
+
+The branch coefficients are obtained using a softmax function applied to the learned logits $a_{s,k}$:
+\begin{equation}\label{eq:softmax}
+ w_{s,k}=\frac{e^{a_{s,k}}}{\sum_{j=0}^{W-1}e^{a_{s,j}}},\qquad w_{s,k}\ge0,\qquad\sum_{k=0}^{W-1}w_{s,k}=1.
+\end{equation}
+The coefficients depend on the current segment and bath parameters, not on the initial qubit density matrix. The model therefore remains a linear map on an arbitrary input $\rho_0$ once a pulse and environmental parameter have been specified. This separation is necessary for quantum-process interpretation, whereas an unconstrained predictor whose future update depends nonlinearly on input Bloch coordinates need not have the same property.
+
+\subsection{Lagged quantum-memory recurrence}
+The control-dependent map contains a finite bank of recent joint states. Let $s(t)=\lfloor t/5\rfloor$ denote the active segment for the forty output intervals. The available lag indices at step $t$ form the set $\cI_t=\{0,\ldots,\min(W-1,t)\}$. The mixture weights are renormalized on that set:
+\begin{equation}\label{eq:lagw}
+\widetilde w_{t,k}=\frac{w_{s(t),k}}{\sum_{j\in\cI_t}w_{s(t),j}},\quad k\in\cI_t,\qquad
+\widetilde w_{t,k}=0,\quad k\notin\cI_t.
+\end{equation}
+With $\Sigma_0=\rho_0\otimes\tau_{\theta}$, the learned recursion is
+\begin{equation}\label{eq:memory_update}
+\Sigma_{t+1}=\sum_{k\in\cI_t}\widetilde w_{t,k}\,\Phi_{s(t),k}(\Sigma_{t-k}),\qquad
+\widehat\rho_S(t+1)=\Tr_M\Sigma_{t+1}.
+\end{equation}
+At the initial step, the only available term is $k=0$. At later times the lag bank supplies multiple preceding joint states; a new joint state is inserted into the buffer, and the oldest element is removed. Each output is therefore influenced by a learned, bath-conditioned mixture of transformed earlier states. The recurrence stores a bounded number of previous auxiliary states, but repeated updates can propagate older information through newer states. The window length $W$ must consequently not be interpreted as a strict upper limit on physical bath-correlation time.
+
+An enlarged-state recurrence is different from a conventional Markovian master equation for the qubit. The qubit state $\widehat\rho_S(t)$ is generally insufficient to determine $\widehat\rho_S(t+1)$ without the buffer of joint states. Conversely, a CPTP map from the initial qubit state to time $t$ is compatible with non-Markovian behavior and does not establish complete-positive divisibility between arbitrary intermediate times \cite{Rivas2014,Pollock2018}. The surrogate provides a valid finite-time channel under the fixed initialization in Equation~\eqref{eq:tau}, not a universal process tensor for arbitrary interventions on the qubit between updates.
+
+The distinction between a finite-time channel and an intervention-complete process is also relevant when connecting the learned representation to process-tensor control. Process tensors retain information about families of possible intermediate operations and resulting future states \cite{Pollock2018,Ortega2024}. The present surrogate is conditioned on a prescribed classical sequence of control amplitudes; the experiments do not test arbitrary mid-course quantum instruments. Consequently, the numerical results evaluate pulse synthesis in the stated information-access model rather than complete reconstruction of all environmental multitime correlations.
+
+Figure~\ref{fig:surrogate} exposes the operator-level construction, distinguishing classical parameter generation from quantum-channel propagation. The drawing depicts the mathematical map used to generate density operators and does not represent quantum hardware execution.
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[>=Stealth, node distance=6mm and 5mm,
+ input/.style={draw=black!65,fill=gray!6,rounded corners=2pt,align=center,minimum height=9mm,text width=22mm,font=\small},
+ proc/.style={draw=black!65,fill=blue!6,rounded corners=2pt,align=center,minimum height=9mm,text width=25mm,font=\small},
+ phys/.style={draw=black!65,fill=green!7,rounded corners=2pt,align=center,minimum height=10mm,text width=28mm,font=\small}]
+\node[input] (theta) {Bath $\theta$ and\\pulse $\mathbf u_s$};
+\node[proc,right=of theta] (hyper) {Classical\\hypernetwork};
+\node[proc,right=of hyper] (qr) {QR and softmax\\$\{K_{s,k,a},w_{s,k}\}$};
+\node[phys,below=14mm of hyper] (memory) {Auxiliary state buffer\\$\{\Sigma_{t-k}\}_{k\in\mathcal I_t}$};
+\node[input,left=of memory] (init) {Initialization\\$\rho_0\otimes\tau_\theta$};
+\node[phys,right=of memory] (channel) {CPTP memory\\update $\sum_k\widetilde w_k\Phi_k(\Sigma_{t-k})$};
+\node[input,right=of channel] (trace) {Partial trace\\$\Tr_M\Sigma_{t+1}=\widehat\rho_S(t+1)$};
+\begin{scope}[on background layer]
+\draw[->,thick] (theta.east)--(hyper.west);
+\draw[->,thick] (hyper.east)--(qr.west);
+\draw[->,thick] (qr.south) |- (channel.north);
+\draw[->,thick,dashed] (init.east)--(memory.west);
+\draw[->,thick] (memory.east)--(channel.west);
+\draw[->,thick] (channel.east)--(trace.west);
+\draw[->,thick] (channel.south)--++(0,-7mm)-|(memory.south);
+\end{scope}
+\end{tikzpicture}
+\caption{Control-conditioned CPTP memory surrogate. Classical controls and bath parameters determine Kraus channels and mixture weights; the auxiliary-state recursion produces a reduced qubit channel. Dashed input: initial embedding; lower loop: stored model state.}\label{fig:surrogate}
+\end{figure}
+
+\subsection{Supervised fitting from HEOM trajectories}
+Model fitting uses four initial qubit states for each sampled bath--pulse pair, enabling the learned surrogate to encounter a set that spans the Hermitian operator space. Let $\mathbf r(\rho)=(\Tr(\rho\sigma_x),\Tr(\rho\sigma_y),\Tr(\rho\sigma_z))$ denote a Bloch vector. For sampled parameter--pulse pairs indexed by $n$ and initial states indexed by $j$, the objective is
+\begin{equation}\label{eq:trainloss}
+\cL_{\mathrm{fit}}(\varphi)=\frac{1}{N\,4\,40}\sum_{n=1}^{N}\sum_{j=1}^{4}\sum_{t=1}^{40}
+\left\|\mathbf r(\widehat\rho_{n,j,t}^{\varphi})-\mathbf r(\rho_{n,j,t}^{\mathrm{HEOM}})\right\|_2^2.
+\end{equation}
+The predicted trajectories depend on trainable parameters $\varphi$ of the hypernetwork and memory initialization. The reference trajectories are generated independently through HEOM before learning. The root-mean-square training loss does not establish channel-level correctness; selection relies on validation trace distance, and final pulse quality is measured separately using HEOM.
+
+The objective is minimized with Adam, gradient clipping, and a cosine learning-rate schedule. The fitting process uses 1,000 iterations, batches of 32 bath--pulse samples, and learning rate $3\times10^{-3}$ selected from a two-value pilot. Three independent model seeds are retained. For comparison, a recurrent GRU predicts changes to unconstrained Bloch coordinates using the current state, bath parameters, and control amplitudes. Both surrogate families see the same generated trajectories, use the same fitting iterations, and optimize pulses through the same outer Adam procedure; the models nevertheless differ in representation and parameter count.
+
+An important interpretation follows from the fitted quantities. The four-state training protocol supplies information about state evolution and, through linear reconstruction, the final quantum channel. The CPTP representation places a structural restriction on that reconstruction. A GRU recurrence updated on the predicted Bloch coordinates need not preserve a convex state space, and a numerically reconstructed linear interpolation of four GRU outputs need not be positive. Nevertheless, superior CPTP-model performance against the specified GRU is an observation about those two fitted models; a controlled attribution of the entire advantage to a single architectural property is not required for the experimentally supported comparison.
+
+\section{Mathematical Consistency and Quantum-Information Error Relations}\label{sec:theory}
+\subsection{CPTP preservation for the fixed-control input--output map}
+The central mathematical property required by the control optimizer is a well-defined physical map from the initial qubit state to every predicted output, for each fixed environmental condition and prescribed pulse. The following proposition states the construction-level result without equating physical validity to agreement with a specific HEOM trajectory.
+
+\begin{proposition}[Physicality of the learned finite-time map]\label{prop:cptp}
+Fix $\theta\in\Theta$ and an eight-segment control pulse $\mathbf u$. Assume that the auxiliary state $\tau_\theta$ satisfies Equation~\eqref{eq:tau}, that all joint-state channels satisfy Equation~\eqref{eq:kraus}, and that the lag weights satisfy Equation~\eqref{eq:lagw}. Then, for every integer $t\in\{0,\ldots,40\}$, the mapping $\widehat\cE_{t}^{\theta,\mathbf u}:\rho_0\mapsto\widehat\rho_S(t)$ generated by Equation~\eqref{eq:memory_update} is linear, completely positive, and trace preserving.
+\end{proposition}
+\begin{proof}
+The initialization map $\iota_\theta:X\mapsto X\otimes\tau_\theta$ is linear and CPTP because $\tau_\theta$ is a density operator independent of $X$. At $t=0$ the resulting map to the joint state is therefore CPTP. Suppose inductively that $X\mapsto\Sigma_j(X)$ is CPTP for all previously constructed $j\le t$. Each composition $X\mapsto\Phi_{s(t),k}(\Sigma_{t-k}(X))$ is linear and CPTP. Since the coefficients $\widetilde w_{t,k}$ are nonnegative, normalized, and independent of $X$, their convex combination in Equation~\eqref{eq:memory_update} is CPTP. The mapping to $\Sigma_{t+1}$ therefore has the same property. Finally, the partial trace $\Tr_M$ is linear and CPTP, so $X\mapsto\Tr_M\Sigma_{t+1}(X)$ is CPTP. Induction completes the argument for all forty output steps.
+\end{proof}
+
+A direct consequence is positivity and unit trace of all reduced predictions for arbitrary input density operators. The Choi operator of the finite-time map, defined through an unnormalized maximally entangled vector $\ket\Omega=\ket{00}+\ket{11}$, is
+\begin{equation}\label{eq:choi}
+J(\widehat\cE_t)=(\widehat\cE_t\otimes\mathrm{id})(\op\Omega),\qquad
+J(\widehat\cE_t)\succeq 0,\qquad
+\Tr_{\mathrm{out}}J(\widehat\cE_t)=I_2.
+\end{equation}
+These constraints certify that the learned finite-time input--output relation belongs to the set of qubit quantum channels \cite{Choi1975}. Equation~\eqref{eq:choi} makes no assertion about the distance between the learned channel and the reference dynamics. A dephasing channel, for example, can be CPTP while producing a low fidelity with respect to a target $X$ operation. Structural admissibility is therefore a necessary interpretation of the model, not a substitute for external dynamical verification.
+
+\begin{corollary}[Admissible predicted gate fidelity]\label{cor:fidelity}
+Under the conditions of Proposition~\ref{prop:cptp}, the average gate fidelity of the predicted channel with respect to any unitary target obeys $0\le\widehat F_{\mathrm{avg}}\le1$.
+\end{corollary}
+\begin{proof}
+For any pure input $\op\psi$, the predicted output is a density matrix. The expectation of a density matrix in a normalized pure vector belongs to $[0,1]$. Integrating that expectation over normalized Haar measure in Equation~\eqref{eq:faverage} preserves the interval.
+\end{proof}
+
+The upper bound is valuable for numerical pulse search because a predicted fidelity exceeding one cannot represent a physical gate-quality measure. The converse is false: predictions restricted to $[0,1]$ can still be inaccurate. The observed failure of the unconstrained GRU to respect the upper bound provides an example of a representational defect, but does not prove that every invalid GRU prediction causes poor gate synthesis.
+
+\subsection{Four-input tomography and prediction-error propagation}
+The four reference qubit preparations are $\rho_z^+=\op0$, $\rho_z^-=\op1$, $\rho_x^+=\op+$, and $\rho_y^+=\op{+i}$, with $\ket+=(\ket0+\ket1)/\sqrt2$ and $\ket{+i}=(\ket0+i\ket1)/\sqrt2$. Their relationship to the matrix units provides a direct reconstruction identity:
+\begin{align}\label{eq:tomo}
+E_{00}&=\rho_z^+,&E_{11}&=\rho_z^-,\\
+E_{01}&=\tfrac12\left(A+iB\right),&E_{10}&=\tfrac12\left(A-iB\right),\nonumber\\
+A&=2\rho_x^+-\rho_z^+-\rho_z^-,&B&=2\rho_y^+-\rho_z^+-\rho_z^-.\nonumber
+\end{align}
+The identities follow by expanding $\rho_x^+$ and $\rho_y^+$ in the computational basis. Linear propagation of the four preparations therefore determines all $\cE(E_{ij})$, allowing Equation~\eqref{eq:fent} to evaluate a channel's average gate fidelity without Monte Carlo integration over pure inputs. For the CPTP surrogate and HEOM propagation, the required linearity follows from the fixed Hamiltonian or the learned-channel construction. For a nonlinear Bloch predictor, Equation~\eqref{eq:tomo} defines a linear interpolation of outputs rather than proving a physical channel representation.
+
+For normalized Hermitian states, trace distance is $D(\rho,\sigma)=\tfrac12\|\rho-\sigma\|_1$. The next observation controls the sensitivity of a pure-target state-fidelity measurement to state prediction error.
+\begin{lemma}[Pure-target expectation stability]\label{lem:trace}
+For density operators $\rho,\widehat\rho$ and any rank-one projector $P=\op\phi$, the expectation discrepancy is bounded by
+\begin{equation}\label{eq:td_bound}
+\left|\Tr[P\rho]-\Tr[P\widehat\rho]\right|\le D(\rho,\widehat\rho).
+\end{equation}
+\end{lemma}
+\begin{proof}
+Set $\Delta=\rho-\widehat\rho$. The difference is Hermitian and traceless. The variational characterization of trace distance gives $D(\rho,\widehat\rho)=\max_{0\preceq M\preceq I}|\Tr(M\Delta)|$. Since $P$ is an admissible effect, choosing $M=P$ yields Equation~\eqref{eq:td_bound}.
+\end{proof}
+
+The inequality bounds a target-state observable for a fixed input and a fixed pulse--bath pair. Integrating the bound over input pure states gives a corresponding average-gate-fidelity relation whenever both dynamical predictions are channels:
+\begin{equation}\label{eq:avg_bound}
+\left|F_{\mathrm{avg}}(\cE,U_X)-F_{\mathrm{avg}}(\widehat\cE,U_X)\right|
+\le\int\dd\psi\,D\left(\cE(\op\psi),\widehat\cE(\op\psi)\right).
+\end{equation}
+The right-hand side can be large when predictions become inaccurate under pulse optimization. A small training loss averaged over unrelated random pulses does not turn Equation~\eqref{eq:avg_bound} into a numerical bound on an optimized pulse.
+
+An additional relation follows from expansion of an arbitrary qubit state in the four tomographic preparations. Write $\rho=(I+\mathbf r\cdot\bm\sigma)/2$ with $\|\mathbf r\|_2\le1$. Reorganizing the expansion gives
+\begin{align}\label{eq:state_decompose}
+\rho={}&\frac{1-r_x-r_y+r_z}{2}\rho_z^+
++\frac{1-r_x-r_y-r_z}{2}\rho_z^-\nonumber\\
+&+r_x\rho_x^++r_y\rho_y^+.
+\end{align}
+The coefficients in Equation~\eqref{eq:state_decompose} may be negative, so the expansion is not a convex decomposition. Nevertheless, linearity and the triangle inequality provide a uniform algebraic estimate.
+\begin{proposition}[Four-input trace-distance extension]\label{prop:tomo_bound}
+Let $\cE$ and $\widehat\cE$ be linear, trace-preserving, Hermiticity-preserving maps on qubit operators, and set $\epsilon=\max_{j\in\{z^+,z^-,x^+,y^+\}}D(\cE(\rho_j),\widehat\cE(\rho_j))$. Then for every input qubit density matrix,
+\begin{equation}\label{eq:tomobound}
+D(\cE(\rho),\widehat\cE(\rho))\le(1+2\sqrt2)\epsilon.
+\end{equation}
+\end{proposition}
+\begin{proof}
+Let $\Delta=\cE-\widehat\cE$ and apply the linear expansion in Equation~\eqref{eq:state_decompose}. By the triangle inequality for the trace norm, $\tfrac12\|\Delta(\rho)\|_1$ is no greater than $\epsilon$ multiplied by the sum of the absolute values of the four real coefficients. The two coefficients multiplying $\rho_z^+$ and $\rho_z^-$ have absolute-value sum at most $1+|r_x|+|r_y|+|r_z|$; a tighter direct bound from $|a+b|+|a-b|=2\max(|a|,|b|)$ yields at most $\max(|1-r_x-r_y|,|r_z|)\le1+|r_x|+|r_y|$. Adding the remaining $|r_x|+|r_y|$ gives $1+2(|r_x|+|r_y|)\le1+2\sqrt2$ because $r_x^2+r_y^2\le1$. Substitution completes the proof.
+\end{proof}
+
+The factor $1+2\sqrt2$ is a conservative tomography-extension constant, not a newly inferred characterization of bath non-Markovianity. The proposition applies to any pair of linear Hermiticity-preserving, trace-preserving maps and does not rely specifically on complete positivity. Accordingly, the statement is presented as a useful verification relation rather than as an explanation that CPTP must outperform an arbitrary nonlinear neural model. In the numerical setting, a particular $\epsilon$ must be evaluated for the relevant pulse and parameter $\theta$ before Equation~\eqref{eq:tomobound} can provide a quantitative bound.
+
+\subsection{Finite-set robustness and scope of the error relations}
+Let $\cV=\{\theta_1,\ldots,\theta_m\}\subset\Theta$ be a fixed verification set. Define $F_j=F_{\mathrm{avg}}(\cE_{\theta_j,\mathbf u},U_X)$ and $\widehat F_j=F_{\mathrm{avg}}(\widehat\cE_{\theta_j,\mathbf u},U_X)$ for a prescribed pulse. If $|F_j-\widehat F_j|\le\delta_j$, the minimum satisfies the deterministic relation
+\begin{equation}\label{eq:finite_bound}
+\min_{j\le m}F_j\ge\min_{j\le m}\widehat F_j-\max_{j\le m}\delta_j.
+\end{equation}
+The derivation is immediate from $F_j\ge\widehat F_j-\delta_j$ and the uniform bound $\delta_j\le\max_k\delta_k$. A similar one-Lipschitz relation holds for the lower-tail average when all component errors are uniformly bounded: if $\max_j|F_j-\widehat F_j|\le\delta$, then
+\begin{equation}\label{eq:cvarbound}
+|\cC_\alpha^{\mathrm{low}}(F_1,\ldots,F_m)-\cC_\alpha^{\mathrm{low}}(\widehat F_1,\ldots,\widehat F_m)|\le\delta.
+\end{equation}
+For the empirical lower-tail average, Equation~\eqref{eq:cvarbound} follows because each possible average over $k$ selected entries changes by at most $\delta$, and taking the minimum of finitely many such averages preserves that bound.
+
+These inequalities clarify what an independent solver can verify. A small observed prediction discrepancy across a finite $\cV$ establishes accuracy at the evaluated pulse--bath pairs. Without a regularity constant controlling how fidelity varies with $\theta$, no numerical inequality for the entire continuum $\Theta$ follows from a 25-point test. Such a bound is not required to interpret the reported finite-sample pulse results, but the difference between finite-set minima and continuous worst-case robustness must remain explicit throughout the empirical analysis.
+
+\section{Risk-Sensitive Pulse Synthesis and Computation}\label{sec:optimization}
+\subsection{Lower-tail objective over uncertain bath parameters}
+The physical objective is to design a single bounded pulse with high fidelity across the bath uncertainty region. An empirical optimization grid with four evenly spaced values along each of the two bath coordinates produces $K=16$ pairs $\{\theta_k\}_{k=1}^{16}\subset\Theta$. For the predicted gate fidelity $\widehat F_k(\mathbf z)=F_{\mathrm{avg}}(\widehat\cE_{\theta_k,\mathbf u(\mathbf z)},U_X)$, an empirical lower-tail risk functional averages the four smallest values:
+\begin{equation}\label{eq:cvar}
+\widehat J_{\mathrm{rob}}(\mathbf z)=\frac{1}{4}\sum_{k\in\mathcal K_4(\mathbf z)}\widehat F_k(\mathbf z),\qquad
+\mathcal K_4(\mathbf z)=\operatorname{argmin}_{\substack{\mathcal S\subseteq\{1,\ldots,16\}\\|\mathcal S|=4}}\sum_{k\in\mathcal S}\widehat F_k(\mathbf z).
+\end{equation}
+Equation~\eqref{eq:cvar} is the sample lower-tail conditional value-at-risk with $\alpha=0.25$, defined for the finite and equally weighted 16-point grid. The objective prioritizes poorly performing environmental configurations, while a mean-fidelity objective would weight all sampled environments equally. Dependence on $\mathbf z$ is piecewise differentiable, with nondifferentiability possible when the ordering of equal-valued fidelities changes. The implementation obtains the average of the four least favorable values through a top-$k$ operation and differentiates through the active entries.
+
+The nominal surrogate objective differs only in the bath condition used during optimization:
+\begin{equation}\label{eq:nominal}
+\widehat J_{\mathrm{nom}}(\mathbf z)=\widehat F_{\theta_c}(\mathbf z),\qquad
+\theta_c=(0.03,2.5).
+\end{equation}
+The nominal controller and the robust controller use the same learned model family, parameterization, and optimizer. Comparison of the two therefore provides a direct empirical test of the selected environmental aggregation rule, without changing the training data. Since the optimization objective is known to emphasize the lower tail, a gain in verified mean fidelity or worst sampled fidelity is an outcome to measure, not a mathematical consequence guaranteed by Equation~\eqref{eq:cvar}.
+
+\subsection{Differentiation through quantum channels}
+Once model parameters $\varphi$ are fixed after training, every operation in Equations~\eqref{eq:features}--\eqref{eq:memory_update} admits an automatic-differentiation path to the control variables. The dependence includes the hypernetwork, QR isometry, Kraus operations, convex mixing, partial trace, and final fidelity. Away from singular QR configurations and equal-fidelity tail boundaries, the chain rule gives the formal gradient
+\begin{equation}\label{eq:grad}
+\nabla_{\mathbf z}\widehat J_{\mathrm{rob}}=\sum_{k\in\mathcal K_4}\frac{1}{4}\nabla_{\mathbf u}\widehat F_k\,\frac{\partial\mathbf u}{\partial\mathbf z},\qquad
+\frac{\partial u_{s,a}}{\partial z_{s,a}}=u_{\max}\operatorname{sech}^2z_{s,a}.
+\end{equation}
+The expression is an identity for the differentiable regions of the implemented computation graph. The gradient of the learned objective is not the exact gradient of physical HEOM fidelity; the difference is precisely why external verification matters.
+
+For $R=4$ starting pulses, the optimization runs 300 Adam steps at learning rate $0.05$, using one initialization obtained from the closed-system $X$ pulse and three random restarts. Candidate restarts are processed together, and the selected pulse maximizes the final surrogate objective. The initialization from Equation~\eqref{eq:utarget} is useful because a pulse with correct coherent rotation need not begin from an arbitrary point in the parameter search space; the remaining restarts accommodate the possibility that environmental effects change the optimum.
+
+\begin{algorithm}[htbp]
+\caption{Control-conditioned robust pulse synthesis through a fixed CPTP memory model}\label{alg:pulse}
+\begin{algorithmic}[1]
+\Require Learned model parameters $\varphi$; 16 bath points $\{\theta_k\}$; $N_s=8$; $R=4$; iterations $N_{\mathrm{opt}}=300$
+\State Initialize $z^{(0)}$ from the closed-system pulse and three independent random control arrays
+\For{$n=1,\ldots,N_{\mathrm{opt}}$}
+ \For{$r=1,\ldots,R$}
+  \State Evaluate $u^{(r)}_{s,a}=2\tanh(z^{(r)}_{s,a})$ for all eight segments
+  \For{$k=1,\ldots,16$}
+   \State Construct $\tau_{\theta_k}$, $\{K_{s,k',a},w_{s,k'}\}$ through the fixed hypernetwork
+   \State Propagate the four tomographic inputs using Equation~\eqref{eq:memory_update}
+   \State Compute $\widehat F_{k}^{(r)}$ using Equation~\eqref{eq:fent}
+  \EndFor
+  \State Set $\widehat J^{(r)}\gets \operatorname{mean}(\operatorname{four\ smallest}(\{\widehat F_k^{(r)}\}))$
+ \EndFor
+ \State Update all $z^{(r)}$ with one Adam step on $-\sum_r\widehat J^{(r)}$
+\EndFor
+\State $r^*\gets\operatorname{argmax}_r\widehat J^{(r)}$
+\State \Return $\mathbf u^*=2\tanh(z^{(r^*)})$
+\end{algorithmic}
+\end{algorithm}
+
+The algorithm generates only the optimized pulse. Final reported results require independent numerical propagation of $\mathbf u^*$ through the physical reference solver. No HEOM observation from the verification set enters the optimizer's gradients or the restart-selection rule. The distinction between model-based selection and physical measurement prevents inadvertently crediting the optimizer with information unavailable at pulse-design time.
+
+\subsection{Direct HEOM-gradient and derivative-free references}
+The direct-model comparator uses the same 16-point bath grid and lower-tail objective but differentiates a numerical HEOM propagation rather than a learned surrogate. For each bath point, the discretized generator is affine in the two control amplitudes,
+\begin{equation}\label{eq:grape_l}
+\mathbb L_\theta(\mathbf u_s)=\mathbb L_{\theta,0}+u_{s,x}\mathbb L_{\theta,x}+u_{s,y}\mathbb L_{\theta,y}.
+\end{equation}
+The three sparse matrices are constructed from the QuTiP HEOM generator. A fourth-order Runge--Kutta integrator then propagates the four input states, enabling reverse-mode differentiation of the discretized evolution through a PyTorch computational graph. L-BFGS with a strong-Wolfe line search optimizes the same lower-tail objective from two starts. The discretized optimization is performed with depth-four HEOM and complex double precision; all compared pulses are finally evaluated with the depth-six solver described in Section~\ref{sec:physics}. The term ``direct HEOM-gradient'' therefore identifies gradient access to the chosen numerical HEOM system, not an analytic continuum gradient independent of discretization and hierarchy truncation.
+
+Derivative-free comparisons probe a different computational strategy. A $(1+4)$ evolution strategy and CMA-ES evaluate candidate pulses by calling HEOM inside the optimization process. Their recorded implementations use a four-corner bath objective for the same-budget variant, whereas the high-budget evolution strategy and the direct-gradient reference use the 16-point grid as specified in the associated experiment records. Such differences are reported explicitly because nominal equality of a solver-call budget does not imply identical information about the bath region. Markovian Lindblad control, a fixed closed-system pulse, and selection of the best pulse already present in the training data provide additional, methodologically distinct reference points.
+
+Figure~\ref{fig:workflow} distinguishes the source of gradients and the independent nature of final evaluation. The learned model receives dynamics information during fitting and is frozen before pulse design; the held-out HEOM calculation is used only to evaluate final pulses.
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[>=Stealth,node distance=5mm and 5mm,
+ obj/.style={draw=black!75,fill=gray!6,rounded corners=1.5pt,align=center,font=\small,text width=25mm,minimum height=8mm},
+ work/.style={draw=black!75,fill=blue!7,rounded corners=1.5pt,align=center,font=\small,text width=25mm,minimum height=8mm},
+ check/.style={draw=black!75,fill=green!8,rounded corners=1.5pt,align=center,font=\small,text width=25mm,minimum height=8mm}]
+\node[obj] (bath) {Random pulses and bath pairs};
+\node[work,right=of bath] (heom) {HEOM reference trajectories};
+\node[work,right=of heom] (train) {Fit CPTP memory model};
+\node[obj,below=12mm of heom] (grid) {Bath grid $\Theta_{16}$\\and target gate};
+\node[work,right=of grid] (opt) {Adam, four starts\\lower-tail fidelity};
+\node[check,right=of opt] (pulse) {Selected pulse $\mathbf u^*$};
+\node[check,below=13mm of pulse] (verify) {Independent depth-six HEOM verification};
+\node[obj,left=of verify] (hold) {25+25 evaluation bath points};
+\draw[->,thick](bath)--(heom);\draw[->,thick](heom)--(train);
+\draw[->,thick](train.south)--(opt.north);
+\draw[->,thick](grid)--(opt);\draw[->,thick](opt)--(pulse);
+\draw[->,thick](pulse)--(verify);\draw[->,thick](hold)--(verify);
+\end{tikzpicture}
+\caption{HEOM data generation, CPTP surrogate fitting, lower-tail pulse optimization, and independent HEOM verification on two bath sets. Evaluation samples are not used in pulse-search gradients.}\label{fig:workflow}
+\end{figure}
+
+\section{Numerical Protocol and Evaluation Measures}\label{sec:protocol}
+\subsection{Reference trajectories, partitions, and fitted models}
+The numerical investigation fixes one microscopic environment family, one inverse temperature, and one target unitary. The reference data consist of independent bath--pulse pairs generated by uniformly drawing $\lambda\in[0.01,0.05]$ and $\gamma\in[1,4]$. For each pair, an unconstrained control parameter vector is drawn from independent standard-normal entries and converted into a bounded piecewise-constant pulse through Equation~\eqref{eq:controls}. HEOM propagation is then performed for each of the four tomographic preparations, retaining states at forty subsequent time points. Since the four preparations share one pulse and one environment, their trajectories form one connected statistical unit during data partitioning.
+
+The random pairs are divided into 150 training cases, 30 validation cases, and 40 test cases. Four preparations per case yield 600 training trajectories, 120 validation trajectories, and 160 test trajectories, for 880 reference trajectories in total. The term ``trajectory'' refers to a particular initial-state propagation, not a statistically independent bath--pulse case. The data are generated once before model fitting; subsequent experiments use the frozen data set. The 40 test cases are reserved for direct surrogate-prediction assessment, while bath parameters used to evaluate optimized controls are drawn separately. Table~\ref{tab:settings} lists the physical and optimization parameters relevant to reproduction.
+
+\begin{table}[htbp]
+\caption{Fixed physical, numerical, and training settings from the recorded experiment.}\label{tab:settings}
+\centering\footnotesize
+\begin{tabular}{p{4.55cm}p{6.35cm}}
+\toprule
+Quantity & Setting\\
+\midrule
+System dimension and bath coupling & One qubit; $Q=\sigma_z$; $H_S=u_x\sigma_x+u_y\sigma_y$\\
+Spectral density and temperature & Drude--Lorentz; $\lambda\in[0.01,0.05]$, $\gamma\in[1,4]$; $\beta=0.5$\\
+Pulse parameterization & Eight segments; $T=4$; $u_a=2\tanh z_a$ for $a\in\{x,y\}$\\
+HEOM reference calculation & QuTiP HEOM depth six; $N_K=3$; terminator; $\mathrm{atol}=10^{-9}$, $\mathrm{rtol}=10^{-7}$\\
+Observed time grid & $\Delta t=0.1$; 40 intervals and 41 sampled states\\
+Training/validation/test pairs & 150/30/40 bath--pulse cases; four initial states per case\\
+CPTP memory representation & $d_M=2$; $D=4$; $W=8$; four Kraus operators per memory branch\\
+Surrogate fitting & Adam; 1,000 updates; batch 32; chosen learning rate $0.003$; three seeds\\
+Robust optimization & $4\times4$ bath grid; lower-tail fraction 0.25; Adam at 0.05; 300 steps; four starts\\
+External evaluation & Two 25-point bath samples; HEOM depth six\\
+Target unitary & $U_X=-i\sigma_x$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The CPTP memory model contains 150,992 parameters, and the recurrent GRU contains 70,275 parameters. Parameter equality is not asserted; training-data equality and matched fitting iterations are the relevant controls for the particular model-level comparison. The GRU uses 128 hidden units, a learned hidden-state initialization conditioned on the bath and initial Bloch vector, and recurrent Bloch-coordinate increments. The physical model instead uses a 128-unit hypernetwork and a memory-initialization network. Validation selection considers the mean trace distance between predicted and HEOM state trajectories across the four preparations and all forty noninitial observations.
+
+The first evaluation set contains 25 independently sampled bath pairs (seed 12345); a second set of 25 pairs (seed 777) provides additional evidence within the same parameter rectangle. The second set was inspected during the subsequent comparator-development history, so no prospectively sealed confirmation is asserted. Both sets measure the response of fixed pulses to sampled bath uncertainty, not extrapolation to a new environment family.
+
+\subsection{Comparator implementations and solver budgets}
+The central reference uses gradient-based optimization directly through a discretized HEOM propagator. The generator is obtained for the 16 bath-grid points from QuTiP, and the matrix-valued propagation is differentiated through Runge--Kutta updates in PyTorch. Two restarts and L-BFGS with strong-Wolfe line search produce a pulse for each of three seeds. The HEOM comparison differs numerically from the surrogate protocol at the optimization stage: depth-four generators and a separate step-size rule are used to manage direct-gradient cost, followed by identical depth-six HEOM verification for the resulting pulses.
+
+The GRU control comparator uses the same randomly generated HEOM data, fitting duration, control variables, bath-grid objective, and four-restart pulse-search routine as CPTP-ME. The nominal CPTP-ME comparator uses the same fitted channel and search method, but the pulse objective is evaluated only at the bath-box center $\theta_c$. A Markovian reference replaces the non-Markovian bath with a white-noise Lindblad generator whose pure-dephasing coherence decay rate is $8\lambda/(\gamma\beta)$ under the code convention. The Markovian optimizer consequently sees a related uncertainty region but a physically different dynamical approximation.
+
+Two derivative-free families are included to characterize direct solver use at specified budgets. The $(1+4)$ evolution strategy proposes mutations in pulse-parameter space, retains favorable candidates, and adapts search scale using a success rule. CMA-ES uses a covariance-adaptation search distribution initialized with scale 0.5. Small-budget implementations evaluate the risk objective at the four corners of the uncertainty rectangle. Higher-budget variants have additional HEOM evaluations, although the exact uncertainty grid is method-specific. One selected training-data pulse and an ideal closed-system rotation provide minimal-computation references. These comparisons evaluate concrete implementations under explicitly recorded settings; an untested tuning configuration cannot be ranked from the present results.
+
+For each method, HEOM use is counted in units of individual initial-state trajectories. Four tomographic propagations constitute one gate-fidelity evaluation at a single bath parameter. A direct gradient evaluation includes forward and backward numerical work; counting a backward pass as one equivalent forward propagation is a declared cost convention, not a measured equality of runtime. Table~\ref{tab:cost} therefore separates those solver-use units from train-time or end-to-end elapsed time. Models that are fitted once can in principle be reused to design multiple pulses within the same modeled environment family; the present study evaluates a single target gate, so an amortized advantage across different downstream tasks is not measured.
+
+\subsection{Primary observables, uncertainty, and statistical units}
+For each controller pulse $\mathbf u_m$ and bath parameter $\theta_i$, the primary outcome is HEOM-verified average fidelity $F_{m,i}$, with infidelity $I_{m,i}=1-F_{m,i}$. Each optimization seed yields one pulse evaluated on a common bath set; mean fidelity aggregates seedwise bath means, whereas the reported minimum averages the minimum bath fidelity within each seed. Thus, repeated bath observations under one pulse do not constitute independent optimization runs.
+
+The following diagnostics answer distinct scientific questions:
+\begin{align}\label{eq:metrics}
+\overline F_m&=\frac1{S_m}\sum_{s=1}^{S_m}\frac1{25}\sum_{i=1}^{25}F_{m,s,i},\\
+F_{m,\min}&=\frac1{S_m}\sum_{s=1}^{S_m}\min_{1\le i\le25}F_{m,s,i},\nonumber\\
+G_{m,s,i}&=\widehat F_{m,s,i}-F_{m,s,i},\qquad \overline{|G|}_m=\frac1{25S_m}\sum_{s,i}|G_{m,s,i}|.\nonumber
+\end{align}
+The first diagnostic describes mean gate quality; the second exposes performance at the least favorable observed parameter for each seed; the third evaluates discrepancy between a pulse's surrogate-predicted value and the reference solver. An infidelity reduction relative to comparator $b$ is computed from the verified means, $R_{b}=(\overline I_b-\overline I_{\mathrm{CPTP}})/\overline I_b$, with $\overline I=1-\overline F$. Ratios refer to infidelity and should not be described as percentage increases in gate fidelity.
+
+The recorded statistical analysis uses 10,000 paired bootstrap resamples of 25 bath configurations after averaging over controller seeds. The contrast is $\overline F_{\mathrm{CPTP}}-\overline F_b$, with 95\% percentile intervals and Holm-adjusted comparison probabilities. Resampling uses bath points, not the correlated seed--bath rows as independent units. Accordingly, intervals quantify variability across tested bath conditions given the optimized controllers, rather than uncertainty across independent fitting campaigns.
+
+\section{HEOM-Verified Results}\label{sec:results}
+\subsection{Gate quality, strong direct-gradient reference, and bath-dependent behavior}
+The primary result is a high-fidelity pulse from the CPTP memory surrogate under bath uncertainty. Table~\ref{tab:mainresults} presents the two evaluation sets at matched HEOM verification depth. On the first 25-point set, CPTP-ME reaches mean fidelity 0.921743 and mean seedwise minimum 0.865191. Direct HEOM-gradient control yields 0.922273 and 0.866687, respectively. Thus, the average-fidelity difference favoring the direct-gradient reference is 0.000530. The proximity of the estimates is meaningful as a descriptive comparison of the two implementations, while the sign and uncertainty of the difference remain important: the surrogate method has not been shown statistically equivalent to direct HEOM-gradient control.
+
+\begin{table}[htbp]
+\caption{Depth-six HEOM-verified gate fidelities across two 25-point bath sets. Mean and minimum values are averaged over controller seeds; GRAPE optimized at depth four.}\label{tab:mainresults}
+\centering\footnotesize
+\begin{tabular}{lccccc}
+\toprule
+& & \multicolumn{2}{c}{Bath set A} & \multicolumn{2}{c}{Bath set B}\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Controller & Seeds & Mean $F$ & Min $F$ & Mean $F$ & Min $F$\\
+\midrule
+CPTP-ME robust & 3 & 0.92174 & 0.86519 & 0.92897 & 0.86290\\
+HEOM--GRAPE robust & 3 & 0.92227 & 0.86669 & 0.92899 & 0.86442\\
+CPTP-ME nominal & 3 & 0.91688 & 0.85957 & 0.92357 & 0.85743\\
+GRU robust & 3 & 0.87992 & 0.81402 & 0.87875 & 0.80580\\
+CMA-ES higher budget & 2 & 0.88017 & 0.82044 & 0.88265 & 0.82264\\
+CMA-ES small budget & 3 & 0.81218 & 0.74543 & 0.80957 & 0.73976\\
+Evolution strategy small & 3 & 0.84786 & 0.75700 & 0.83964 & 0.74869\\
+Evolution strategy higher & 1 & 0.82878 & 0.73796 & 0.82007 & 0.73071\\
+Markovian robust & 1 & 0.86084 & 0.77996 & 0.85416 & 0.77122\\
+Closed-system rotation & 1 & 0.83384 & 0.71287 & 0.81905 & 0.70214\\
+Best training-data pulse & 1 & 0.83021 & 0.77410 & 0.83026 & 0.76913\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The second bath draw provides a similar ordering. The CPTP controller attains mean fidelity 0.928970 compared with 0.928993 from direct HEOM-gradient control, a difference of only $2.3\times10^{-5}$. Both means round to 0.9290; nevertheless, the recorded difference is not a formal equivalence result because no equivalence margin was specified. The CPTP seedwise minimum remains slightly lower on both sets.
+
+A direct comparison with the learned GRU yields a larger practical separation. The first-set infidelity of CPTP-ME is 0.078257, whereas the GRU controller has infidelity 0.120082. Their difference is 0.041825 in fidelity units, corresponding to a 34.8\% reduction in infidelity relative to GRU. On the second set, the corresponding infidelity reduction is approximately 41.4\%. The higher-budget CMA-ES reference produces first-set mean fidelity 0.880173, so the CPTP result reduces infidelity by 34.7\% relative to that comparator. The ranking applies to the tested implementations and budgets.
+
+Figure~\ref{fig:paired} displays paired bathwise comparisons using the mean over available controller seeds at each common parameter point. In the left panel, points near the diagonal support the conclusion of close agreement with HEOM--GRAPE. The right panel lies predominantly below the diagonal when GRU fidelity is on the vertical axis, expressing the sizable mean separation. The paired view conditions on bath parameters, not independent model-training variability.
+\begin{figure}[htbp]\centering\includegraphics[width=.94\linewidth]{figures/paired_fidelity.pdf}
+\caption{Paired comparison on the first 25-point bath set. Each marker is one common bath parameter, averaged over the available control seeds. Dashed diagonal denotes equal HEOM-verified fidelity. Left: CPTP-ME against direct HEOM--GRAPE. Right: CPTP-ME against GRU control.}\label{fig:paired}\end{figure}
+
+The direct-gradient baseline requires particular care in interpretation. The first set yields a paired mean difference $F_{\mathrm{CPTP}}-F_{\mathrm{GRAPE}}=-0.000530$, with a bootstrap interval $[-0.000841,-0.000175]$ and adjusted $p=0.0042$ in the archived calculation. On the second set, the difference is $-0.000023$, interval $[-0.000383,0.000352]$, adjusted $p=0.904$. The latter result provides no strong evidence of a difference under the stated test, but cannot establish equivalence. Since resampling occurs over bath points after seed averaging, the reported probabilities do not measure the full uncertainty caused by independent model training or direct-gradient initialization.
+
+\subsection{Surrogate reliability, nonphysical extrapolation, and robustness objective}
+The surrogate is trained on random controls, but the decisive evaluation occurs after pulse optimization. A predictor with a small random-pulse error may be inaccurate at a pulse selected to maximize predicted fidelity, because the optimizer selects for the predictor's favorable errors as well as favorable physical behavior. The archived test and optimized-pulse diagnostics examine the two stages separately. Table~\ref{tab:prediction} reports trace-distance errors on the forty held-out random bath--pulse cases, and Table~\ref{tab:gap} gives the signed gap at optimized pulses on the first bath set.
+
+\begin{table}[htbp]
+\caption{Prediction errors on 40 held-out bath--pulse cases with four preparations and 40 time steps. Means are within model seeds; invalid fraction denotes Bloch vectors outside the unit ball.}\label{tab:prediction}
+\centering\footnotesize
+\begin{tabular}{llrrrr}
+\toprule
+Model & Seed & Mean $D$ & Mean $|\Delta F|$ & Max $\|\mathbf r\|$ & Invalid fraction\\
+\midrule
+CPTP-ME & 0 & 0.01015 & 0.00326 & 1.000 & 0\\
+CPTP-ME & 1 & 0.00679 & 0.00225 & 1.000 & 0\\
+CPTP-ME & 2 & 0.00919 & 0.00310 & 1.000 & 0\\
+GRU & 0 & 0.03658 & 0.01105 & 1.103 & 0.06311\\
+GRU & 1 & 0.03814 & 0.01506 & 1.134 & 0.06387\\
+GRU & 2 & 0.03578 & 0.01236 & 1.102 & 0.06265\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For the CPTP predictor, the mean trace distance across seeds ranges from 0.00679 to 0.01015, compared with 0.03578 to 0.03814 for GRU. At the level of these trained implementations, CPTP-ME is substantially more accurate even before optimization. GRU produces Bloch-vector norms up to 1.134 in the random-pulse test and invalid fractions around 6.3\%, whereas the CPTP construction respects the state-space constraint. The comparison does not isolate parameter count or architectural capacity: the physical surrogate has roughly twice as many parameters as GRU. The result therefore supports superiority of the tested representation, not a universal causal estimate for complete positivity as the only factor.
+
+At optimized pulses, CPTP-ME has a mean signed prediction--HEOM gap of $-0.005386$ and mean absolute gap of 0.010841. The negative mean indicates slight underprediction. In contrast, GRU has a mean signed and absolute gap of $+0.093889$, reflecting systematic optimism. The maximum predicted GRU gate score, 1.032398, exceeds the admissible upper bound for quantum-channel fidelity.
+
+\begin{table}[htbp]
+\caption{Prediction--verification gaps at optimized pulses on the first 25-point evaluation set. The signed gap is predicted minus depth-six HEOM fidelity. Confidence intervals are recorded paired bath-bootstrap intervals for the mean signed gap.}\label{tab:gap}
+\centering\footnotesize
+\begin{tabular}{lrrrr}
+\toprule
+Controller & Mean gap & 95\% interval & Mean $|G|$ & Max predicted $F$\\
+\midrule
+CPTP-ME robust & $-0.00539$ & $[-0.01036,-0.00063]$ & 0.01084 & 0.94961\\
+CPTP-ME nominal & $-0.00355$ & $[-0.00874,0.00121]$ & 0.01065 & 0.95107\\
+GRU robust & $+0.09389$ & $[0.09112,0.09661]$ & 0.09389 & 1.03240\\
+Markovian robust & $-0.04119$ & $[-0.05307,-0.03102]$ & 0.04119 & 0.91370\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Figure~\ref{fig:gap} compares surrogate prediction and HEOM-verified fidelity at 75 optimized-pulse bath observations per model (three seeds, 25 bath points). CPTP-ME predictions lie closer to the diagonal; GRU is systematically optimistic, with values above one. The CPTP bound follows from Corollary~\ref{cor:fidelity}, but proximity to the diagonal remains an empirical observation.
+\begin{figure}[htbp]\centering
+\includegraphics[width=.92\linewidth]{figures/prediction_gap.pdf}
+\caption{Surrogate prediction against depth-six HEOM fidelity for 75 optimized-pulse observations (three seeds, 25 bath points). Dotted diagonal: perfect prediction; dashed horizontal line: $F=1$.}\label{fig:gap}
+\end{figure}
+
+The mean absolute prediction-gap difference between GRU and CPTP-ME is 0.083303, with the archived bootstrap interval $[0.079416,0.087021]$. The signed-gap and absolute-gap metrics answer complementary questions: a signed mean can hide errors of opposite direction, whereas the mean absolute gap measures typical disagreement regardless of direction. The combination of random-pulse accuracy, optimized-pulse discrepancy, and state-space validity makes the observed reliability pattern more informative than any single score.
+
+Ablating the robust objective through nominal bath-center optimization yields a smaller, reproducible gain. The first-set mean fidelity changes from 0.916876 under nominal optimization to 0.921743 under lower-tail optimization, a difference of 0.004867 and a relative mean-infidelity reduction of 5.85\%. The corresponding difference on the second set is 0.005398, or 7.06\% relative infidelity reduction. The seedwise minimum similarly improves on the first set from 0.859567 to 0.865191. Relative to the strong direct-gradient comparison, these gains are modest; nevertheless, the nominal comparison directly confirms a beneficial effect of the chosen uncertainty-aware objective within the fixed surrogate configuration.
+
+Figure~\ref{fig:robust} shows the matched robust-minus-nominal fidelity change at each of 25 bath points averaged over the three CPTP seeds. Positive differences identify environments where lower-tail optimization improves verified fidelity; the finite-sample mean summarizes the aggregate effect.
+\begin{figure}[htbp]\centering
+\includegraphics[width=.89\linewidth]{figures/robust_gain.pdf}
+\caption{Bathwise change in HEOM-verified fidelity under lower-tail bath optimization relative to center-bath optimization. The differences are averaged across three matched CPTP seeds, using all 25 bath samples.}\label{fig:robust}
+\end{figure}
+
+\subsection{Numerical cost, control waveforms, and inferential scope}
+Model fitting incurs an initial cost to obtain reference trajectories and learn a parametric representation. Once trained, the selected surrogate pulse is found by differentiating a compact learned computation without calling HEOM in the pulse-search iterations. In contrast, direct HEOM-gradient optimization repeatedly propagates the hierarchy across the bath grid. Table~\ref{tab:cost} counts reference-solver use separately from measured gate fidelity; zero entries denote methods that do not call HEOM during optimization. The 880 surrogate trajectories include 720 used for fitting and selection and 160 held-out tests.
+
+\begin{table}[htbp]
+\caption{Recorded HEOM-equivalent trajectory counts and depth-six verified fidelity on bath set A. GRAPE gradients are charged as forward equivalents at depth four; counts are not wall-clock time.}\label{tab:cost}
+\centering\footnotesize
+\begin{tabular}{lrr}
+\toprule
+Controller & Solver equivalents & Mean $F_A$\\
+\midrule
+CPTP-ME robust & 880 & 0.92174\\
+GRU robust & 880 & 0.87992\\
+HEOM--GRAPE robust & $\approx17{,}152$ & 0.92227\\
+CMA-ES higher budget & 8,672 & 0.88017\\
+CMA-ES small budget & 576 & 0.81218\\
+Evolution strategy small & 592 & 0.84786\\
+Evolution strategy higher & 5,952 & 0.82878\\
+Markovian control & 0 & 0.86084\\
+Closed-system rotation & 0 & 0.83384\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Under the stated counting convention, the surrogate uses 880 generated HEOM trajectories compared with approximately 17,152 forward-plus-gradient equivalents for the direct gradient controller, a ratio of about 19.5. If only the direct controller's forward calls are counted, the recorded quantity is approximately 8,576, yielding a ratio around 9.75. These ratios describe the experiment's solver-use accounting. The approximation varies with numerical hierarchy depth and gradient-cost conversion, and does not represent a measured wall-clock speedup. Fitting time, framework overhead, backward automatic differentiation through the surrogate, hardware utilization, and any future amortization across target gates must be considered in a whole-pipeline comparison.
+
+A direct HEOM-gradient iteration depends on the bath-grid size, time discretization and truncated hierarchy dimension. A dense surrogate rollout with $W$ memory branches, Kraus rank $r$, enlarged dimension $D$ and $N_t$ steps requires $O(N_tWrD^3)$ matrix operations per initial state and bath condition, before hypernetwork QR operations and reverse differentiation. The expression characterizes the recorded computational construction rather than a measured many-qubit complexity advantage.
+
+The optimized controls are shown in Figure~\ref{fig:pulse}. CPTP-ME and HEOM--GRAPE select different transverse piecewise-constant waveforms at the recorded seed zero, while each respects the componentwise amplitude bound. Similar terminal gate quality therefore does not require identical time-dependent control fields.
+\begin{figure}[htbp]\centering
+\includegraphics[width=.92\linewidth]{figures/optimized_pulses.pdf}
+\caption{Eight-segment control amplitudes $u_x(t)$ and $u_y(t)$ selected by CPTP-ME and HEOM--GRAPE at recorded seed zero. Total gate duration is $T=4$ and no additional pulse smoothing is applied.}\label{fig:pulse}
+\end{figure}
+
+A final limitation concerns numerical fidelity differences close to $10^{-4}$. The direct-gradient generator was compared with QuTiP on a test pulse, yielding a maximum state-entry discrepancy of $9.96\times10^{-6}$ at the same depth-four setting and $4.25\times10^{-5}$ against depth-six propagation for that test. These checks support implementation consistency on the examined case, but are not a global convergence certificate at every optimized pulse--bath pair. Consequently, the reported closeness to GRAPE is best described as a numerical observation at the verified resolution. The substantially larger differences relative to the tested GRU and CMA-ES implementations remain distinct from such very small solver-discretization comparisons.
+
+\section{Discussion}\label{sec:discussion}
+\subsection{Quantum memory, physical admissibility, and control reliability}
+Environmental correlations can make qubit dynamics history-dependent, motivating compact representations of bath influence during pulse design. HEOM retains the influence through a hierarchy of coupled auxiliary density operators, whereas the surrogate approximates the controlled evolution through a finite buffer of enlarged states and parameter-dependent CPTP channels. The representations are not expected to coincide term by term.
+
+CPTP structure has a definite operational consequence. For every fixed bath parameter and prescribed control sequence, the learned map transforms arbitrary initial qubit states into valid density operators and remains compatible with an extended reference system. Gate fidelities reconstructed from that map therefore obey the physically admissible bounds. The construction excludes a particular category of errors that unconstrained state-vector regression can exhibit. The GRU's $F>1$ values at optimized controls demonstrate that such a category is relevant in the evaluated implementation.
+
+Physical admissibility and dynamical accuracy remain separate properties. A CPTP predictor can disagree with HEOM, requiring independent evaluation of optimized controls. Here, the exact channel construction rules out nonphysical gate scores, while the observed surrogate--HEOM gap assesses numerical accuracy in the tested pulse region. Neither result alone establishes the other.
+
+The observed difference between CPTP-ME and the GRU should also be understood at the model level. The architectures differ in how memory and initial states are represented, in parameter count, and in constraints imposed on outputs. The results establish that the tested physically structured model is more accurate and produces better verified pulses under the chosen training design. They do not identify the isolated causal contribution of the CP restriction relative to all other architectural differences. Similarly, the robust--nominal comparison supports the effect of lower-tail optimization within the CPTP architecture, without establishing an optimal robust objective for other bath families.
+
+\subsection{Meaning of close HEOM-gradient performance}
+The HEOM-gradient reference provides a demanding numerical benchmark because optimization differentiates a direct model of the bath rather than relying on a fixed learned approximation. Close verified fidelity therefore shows that the surrogate pulse is not merely better than a weak uninformed search. The near-equality of the mean results on the second bath draw further suggests that a good pulse can be discovered without differentiating through the reference solver during search, at least for the one-qubit gate and tested uncertainty range. A formal performance-equivalence statement would require a specified tolerance and statistical procedure, neither of which follows solely from a nonsignificant difference.
+
+HEOM-gradient optimization repeatedly evaluates a truncated hierarchy, whereas the surrogate incurs an earlier data-generation and fitting cost and later differentiates only the learned dynamics. For the examined gate, the recorded benefit concerns solver propagations rather than end-to-end timing. The shallower optimization hierarchy of the direct solver also prevents per-call cost equivalence. Process-tensor and reduced-order methods capable of reusing environmental influence were not directly benchmarked.
+
+The robustness interpretation is likewise bounded by information access. The objective is calculated over 16 points, and final pulse performance is observed over two sets of 25 points each. The sampled lower-tail functional emphasizes the four least favorable modeled grid points rather than solving a continuous minimax problem. The reported means and minima describe finite-ensemble robustness, not a certified lower bound over the continuous bath rectangle or an untested environment family.
+
+\subsection{Scope, reproducibility, and limitations}
+The evaluation concerns one qubit with transverse eight-segment controls and longitudinal bosonic coupling, at fixed temperature and gate time. Uncertainty enters through two Drude--Lorentz parameters. The results do not establish scalability to many-qubit entangling gates, bandwidth-limited devices or other bath families.
+
+Finite-dimensional auxiliary memory introduces an approximation choice. The learned memory space is not a directly observed physical bath, and the lag-bank length is a model hyperparameter rather than an experimentally measured memory lifetime. The surrogate's CP and trace-preservation properties are exact at the algebraic level under fixed controls, whereas the quality of the encoded environmental response is determined by finite training trajectories. Extrapolation beyond the sampled bath box or toward pulses with markedly different bandwidth characteristics may require additional calibration; no performance outside the evaluated setting is inferred.
+
+There are also important statistical boundaries. Each set contains 25 bath points, and most learned controllers have three model seeds. The recorded paired bootstrap treats bath configurations as the resampling units after seed averaging, thereby describing within-set variation across the modeled environmental distribution. The resulting intervals should not be interpreted as independent replication across laboratories, retraining populations, or noise-device instances. One higher-budget CMA-ES comparison contains two seeds, and other simple controllers have one. The range of available repetitions is part of the evidence, not an omission to conceal through aggregate averages.
+
+The direct numerical HEOM reference remains subject to finite truncation and integration tolerances. A depth-comparison check and a generator-level implementation check were recorded, but those checks do not establish a universal numerical-error bound for every optimized pulse. The strongest defensible outcome is therefore empirical fidelity under the implemented depth-six verification solver. Similarly, the recorded solver-call reduction is not a hardware quantum advantage, real-time execution guarantee, or universal complexity improvement. These boundaries preserve the meaning of the results without diminishing the observed performance relative to the tested references.
+
+\section{Conclusion}\label{sec:conclusion}
+Bath-robust non-Markovian quantum control has been investigated through a control-conditioned quantum memory surrogate whose reduced input--output maps remain completely positive and trace preserving. The Kraus construction establishes channel validity for fixed control inputs, four-input tomography supports gate-fidelity evaluation, and risk-sensitive optimization selects a bounded pulse that is assessed by independent HEOM propagation.
+
+Across two separately generated 25-point bath sets, the surrogate-based pulse achieves mean verified gate fidelity close to a direct HEOM-gradient controller. The tested CPTP representation outperforms an unconstrained GRU predictor and derivative-free reference controllers in mean gate infidelity, while producing markedly smaller prediction--verification discrepancies at optimized pulses. The robust objective provides a smaller but consistent improvement over optimization at a nominal bath parameter. These findings support physically structured surrogate control as a useful strategy for the specified one-qubit, finite-ensemble setting, with the boundary of numerical validation and the cost-accounting convention made explicit.
+
+\backmatter
+\section*{Data and code availability}
+The numerical trajectories, trained model parameters, optimizer outputs, and postprocessed verification tables supporting the reported comparisons are retained with the associated computational record. The Python implementations specify the Drude--Lorentz HEOM generator, learning models, pulse objectives, and independent verification protocol. Access to the computational record can be arranged through the corresponding author; no public repository accession or hardware execution is asserted.
+
+\begin{thebibliography}{99}
+\bibitem{Breuer2016} Breuer, H.-P., Laine, E.-M., Piilo, J., Vacchini, B.: Colloquium: Non-Markovian dynamics in open quantum systems. Rev. Mod. Phys. \textbf{88}, 021002 (2016). \url{https://doi.org/10.1103/RevModPhys.88.021002}
+\bibitem{Rivas2014} Rivas, \`A., Huelga, S.F., Plenio, M.B.: Quantum non-Markovianity: Characterization, quantification and detection. Rep. Prog. Phys. \textbf{77}, 094001 (2014). \url{https://doi.org/10.1088/0034-4885/77/9/094001}
+\bibitem{Pollock2018} Pollock, F.A., Rodr\'iguez-Rosario, C., Frauenheim, T., Paternostro, M., Modi, K.: Operational Markov condition for quantum processes. Phys. Rev. Lett. \textbf{120}, 040405 (2018). \url{https://doi.org/10.1103/PhysRevLett.120.040405}
+\bibitem{Tanimura1989} Tanimura, Y., Kubo, R.: Time evolution of a quantum system in contact with a nearly Gaussian-Markoffian noise bath. J. Phys. Soc. Jpn. \textbf{58}, 101--114 (1989). \url{https://doi.org/10.1143/JPSJ.58.101}
+\bibitem{Tanimura2020} Tanimura, Y.: Numerically ``exact'' approach to open quantum dynamics: The hierarchical equations of motion (HEOM). J. Chem. Phys. \textbf{153}, 020901 (2020). \url{https://doi.org/10.1063/5.0011599}
+\bibitem{Lambert2023} Lambert, N., Raheja, T., Cross, S., Menczel, P., Ahmed, S., Pitchford, A., Burgarth, D., Nori, F.: QuTiP-BoFiN: A bosonic and fermionic numerical hierarchical-equations-of-motion library with applications in light-harvesting, quantum control, and single-molecule electronics. Phys. Rev. Res. \textbf{5}, 013181 (2023). \url{https://doi.org/10.1103/PhysRevResearch.5.013181}
+\bibitem{Mangaud2018} Mangaud, E., Puthumpally-Joseph, R., Sugny, D., Meier, C., Atabek, O., Desouter-Lecomte, M.: Non-Markovianity in the optimal control of an open quantum system described by hierarchical equations of motion. New J. Phys. \textbf{20}, 043050 (2018). \url{https://doi.org/10.1088/1367-2630/aab651}
+\bibitem{Butler2024} Butler, E.P., Fux, G.E., Ortega-Taberner, C., Lovett, B.W., Keeling, J., Eastham, P.R.: Optimizing performance of quantum operations with non-Markovian decoherence: The tortoise or the hare? Phys. Rev. Lett. \textbf{132}, 060401 (2024). \url{https://doi.org/10.1103/PhysRevLett.132.060401}
+\bibitem{Ortega2024} Ortega-Taberner, C., O'Neill, E., Butler, E., Fux, G.E., Eastham, P.R.: Unifying methods for optimal control in non-Markovian quantum systems via process tensors. J. Chem. Phys. \textbf{161}, 124119 (2024). \url{https://doi.org/10.1063/5.0226031}
+\bibitem{Luchnikov2024} Luchnikov, I.A., Gavreev, M.A., Fedorov, A.K.: Controlling quantum many-body systems using reduced-order modeling. Phys. Rev. Res. \textbf{6}, 013161 (2024). \url{https://doi.org/10.1103/PhysRevResearch.6.013161}
+\bibitem{Zhong2026} Zhong, J.-D., Wang, Z.-M.: Optimal control of open-quantum-system dynamics predicted by long short-term memory. Phys. Rev. A \textbf{113}, 062442 (2026). \url{https://doi.org/10.1103/shn6-53wk}
+\bibitem{Choi1975} Choi, M.-D.: Completely positive linear maps on complex matrices. Linear Algebra Appl. \textbf{10}, 285--290 (1975). \url{https://doi.org/10.1016/0024-3795(75)90075-0}
+\bibitem{Nielsen2002} Nielsen, M.A.: A simple formula for the average gate fidelity of a quantum dynamical operation. Phys. Lett. A \textbf{303}, 249--252 (2002). \url{https://doi.org/10.1016/S0375-9601(02)01272-0}
+\bibitem{Horodecki1999} Horodecki, M., Horodecki, P., Horodecki, R.: General teleportation channel, singlet fraction, and quasidistillation. Phys. Rev. A \textbf{60}, 1888--1898 (1999). \url{https://doi.org/10.1103/PhysRevA.60.1888}
+\bibitem{Chen2014} Chen, C., Dong, D., Long, R., Petersen, I.R., Rabitz, H.A.: Sampling-based learning control of inhomogeneous quantum ensembles. Phys. Rev. A \textbf{89}, 023402 (2014). \url{https://doi.org/10.1103/PhysRevA.89.023402}
+\bibitem{GeWu2021} Ge, X., Wu, R.-B.: Risk-sensitive optimization for robust quantum controls. Phys. Rev. A \textbf{104}, 012422 (2021). \url{https://doi.org/10.1103/PhysRevA.104.012422}
+\bibitem{Rockafellar2000} Rockafellar, R.T., Uryasev, S.: Optimization of conditional value-at-risk. J. Risk \textbf{2}(3), 21--41 (2000). \url{https://doi.org/10.21314/JOR.2000.038}
+\bibitem{Khaneja2005} Khaneja, N., Reiss, T., Kehlet, C., Schulte-Herbr\"uggen, T., Glaser, S.J.: Optimal control of coupled spin dynamics: Design of NMR pulse sequences by gradient ascent algorithms. J. Magn. Reson. \textbf{172}, 296--305 (2005). \url{https://doi.org/10.1016/j.jmr.2004.11.004}
+\bibitem{Machnes2011} Machnes, S., Sander, U., Glaser, S.J., de Fouqui\`eres, P., Gruslys, A., Schirmer, S., Schulte-Herbr\"uggen, T.: Comparing, optimizing, and benchmarking quantum-control algorithms in a unifying programming framework. Phys. Rev. A \textbf{84}, 022305 (2011). \url{https://doi.org/10.1103/PhysRevA.84.022305}
+\bibitem{Strathearn2018} Strathearn, A., Kirton, P., Kilda, D., Keeling, J., Lovett, B.W.: Efficient non-Markovian quantum dynamics using time-evolving matrix product operators. Nat. Commun. \textbf{9}, 3322 (2018). \url{https://doi.org/10.1038/s41467-018-05617-3}
+\bibitem{Johansson2013} Johansson, J.R., Nation, P.D., Nori, F.: QuTiP 2: A Python framework for the dynamics of open quantum systems. Comput. Phys. Commun. \textbf{184}, 1234--1240 (2013). \url{https://doi.org/10.1016/j.cpc.2012.11.019}
+\end{thebibliography}
+\end{document}

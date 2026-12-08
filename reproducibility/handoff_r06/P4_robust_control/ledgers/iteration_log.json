@@ -1,0 +1,61 @@
+{
+ "project_id": "QIN-P4-CONTROL",
+ "iterations": [
+  {
+   "id": "AM1",
+   "date": "2026-10-25",
+   "trigger": "Feasibility check before data: HEOM with piecewise controls is cheap (0.25 s per trajectory at depth 5; depth 5 vs 8 differ by <= 2e-4), so direct HEOM optimisation is a feasible same-budget challenger; the v1 Theta (lambda 0.2-0.6) leaves almost no coherence over T = 4 (white-noise coherence decay rate 8 lambda/(gamma beta) >= 0.5).",
+   "evidence_examined": [
+    "scratch heomtest.py (3 bath points, one random pulse); no training data or results"
+   ],
+   "final_test_examined": false,
+   "diagnosis": "v1 contract lacked a same-budget simple challenger and used a bath box where control is nearly irrelevant.",
+   "change": "v2: Theta = [0.01,0.05] x [1,4]; two control axes; added same-budget HEOM ES, best-of-data and closed-system baselines and a 10x-budget ES reference; nominal HEOM GRAPE (finite differences, unaffordable) removed; AIQD-type surrogate dropped for compactness (weakest in Paper 2).",
+   "scientific_justification": "Amendment before any data generation or training; adds challengers; cannot be outcome-driven.",
+   "seeds_removed": [],
+   "metrics_removed": [],
+   "previous_test_demoted_to_development": false,
+   "independent_confirmation_plan": "NOT_REQUIRED (no test inspected)",
+   "decision": "FREEZE"
+  },
+  {
+   "id": "DEV1",
+   "date": "2026-10-25",
+   "trigger": "Result forensics: the frozen (1+4)-ES reference became worse with 10x budget (0.829 vs 0.848 mean fidelity), so it is not a credible strong derivative-free challenger.",
+   "evidence_examined": [
+    "results/run/report.md",
+    "verification.csv",
+    "state.json (ES histories)"
+   ],
+   "final_test_examined": true,
+   "diagnosis": "Baseline weakness (simple ES in 16 dimensions), not a defect of the proposed method or the data.",
+   "change": "Post-hoc code/cma_check.py: CMA-ES (pycma 4.5.0, default population, sigma0 0.5, closed-system start) on the same 4-corner HEOM CVaR objective with equal (144 gate evaluations, seeds 0-2) and 10x (1488, seeds 0-1) budgets; final pulses verified once on the 25 held-out theta. No change to frozen surrogates, pulses, data or metrics.",
+   "scientific_justification": "Adds the standard strong derivative-free optimiser; it can only weaken the claim C1, which survives.",
+   "seeds_removed": [],
+   "metrics_removed": [],
+   "previous_test_demoted_to_development": true,
+   "independent_confirmation_plan": "DONE: fresh verification draw (25 theta, seed 777), all frozen pulses verified once (code/confirm_fresh.py, results/run/confirm_fresh_stats.csv); ranking and significance unchanged.",
+   "decision": "CONTINUE",
+   "decision_detail": "C1 restated against CMA-ES; ES kept as reported negative reference."
+  },
+  {
+   "id": "DEV2",
+   "date": "2026-10-26",
+   "trigger": "Reviewer red-team (approved by the user): the strongest baseline for model-based control is gradient-exact GRAPE through the exact model, not derivative-free search.",
+   "evidence_examined": [
+    "results/run/verification_with_cma.csv",
+    "confirm_fresh_verification.csv"
+   ],
+   "final_test_examined": true,
+   "diagnosis": "Missing exact-model optimal-control baseline.",
+   "change": "code/p4_grape.py: HEOM generators affine in the controls extracted from QuTiP, RK4 integration in torch with exact autograd gradients, L-BFGS, CVaR objective on the same 4x4 grid; optimisation at depth 4 (check: 1e-5 vs QuTiP, 4e-5 vs depth 6); final pulses verified with the standard depth-6 HEOM on the held-out and fresh bath draws.",
+   "scientific_justification": "Adds the strongest exact-model baseline; can only weaken C1.",
+   "seeds_removed": [],
+   "metrics_removed": [],
+   "previous_test_demoted_to_development": true,
+   "independent_confirmation_plan": "DONE: fresh bath draw (seed 777) used for the same verification; GRAPE and surrogate pulses at parity.",
+   "decision": "CONTINUE",
+   "decision_detail": "C7 added: surrogate pulses match exact-gradient GRAPE through HEOM at about one tenth of its HEOM propagations."
+  }
+ ]
+}

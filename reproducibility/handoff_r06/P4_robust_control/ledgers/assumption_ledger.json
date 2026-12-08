@@ -1,0 +1,44 @@
+{
+ "project_id": "QIN-P4-CONTROL",
+ "assumptions": [
+  {
+   "id": "A1",
+   "statement": "The Paper-2 surrogate class extends to time-dependent control by conditioning the hypernetwork on u_t.",
+   "proof_role": [
+    "T1"
+   ],
+   "domain_meaning": "piecewise-constant control is a step input",
+   "testable": true,
+   "plausibility_evidence": "construction",
+   "violation_consequence": "surrogate inaccurate; verification still valid",
+   "stress_test": "held-out random pulses",
+   "relaxation_path": "finer steps"
+  },
+  {
+   "id": "A2",
+   "statement": "Bath uncertainty set Theta is a box in (lambda, gamma) at fixed beta.",
+   "proof_role": [
+    "robust objective"
+   ],
+   "domain_meaning": "experimental uncertainty of spectral density",
+   "testable": true,
+   "plausibility_evidence": "design choice",
+   "violation_consequence": "robustness claims limited to Theta",
+   "stress_test": "HEOM at held-out theta inside and slightly outside Theta",
+   "relaxation_path": "larger Theta"
+  },
+  {
+   "id": "A3",
+   "statement": "HEOM data converged (Paper-2 screening rule).",
+   "proof_role": [
+    "verification"
+   ],
+   "domain_meaning": "exact ground truth",
+   "testable": true,
+   "plausibility_evidence": "Paper 2 IT1",
+   "violation_consequence": "verification error",
+   "stress_test": "depth convergence on the verification set",
+   "relaxation_path": "deeper hierarchy"
+  }
+ ]
+}

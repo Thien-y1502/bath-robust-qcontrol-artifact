@@ -1,0 +1,5 @@
+{
+ "max_violation": -1.4882374216262928e-05,
+ "PASS": true,
+ "note": "|F - F_hat| <= D(rho, rho_hat) for pure targets, any Hermitian unit-trace rho_hat"
+}

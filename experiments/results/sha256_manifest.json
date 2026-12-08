@@ -1,0 +1,13 @@
+{
+  "bath_landscape_map.csv": "e975ef25f666adf27566f8b3c4ccb7e72a7683f8a33a5e6c43b464fe219f5563",
+  "grape_multitarget_pulses.json": "6e75a873d1594c067881f5587ad4b2c4049c062de04828b54d17d1ed349f3a8d",
+  "hallucination_gap_summary.csv": "2b9d0bfe38324e040f9fde3df29a67cdc677592d3d9024b200c41e2e4267cb00",
+  "multi_target_paired_stats.csv": "98d3ec25dba3810a1b29217b08f0f79507818986761b9c6d62ff0ae3845ea629",
+  "multi_target_summary.csv": "c68a49ff6393b293ea86eb466c25b41a562381f3fec2e90fb6376128aee0729c",
+  "multi_target_verification.csv": "8e673a8bdd7ed1ec6871a8a6572597412a139c431298f5388d46cdaddb790c59",
+  "per_gate_wallclock.csv": "e5e37c613302566713ff3c7c6a1f54e087da148db6830532f487f678644157a4",
+  "prep_timing.json": "ba1b01ec2611a96f93b326a6c5850cfbf10df05f84e57b2c858c0d8a525523cc",
+  "solver_validation.csv": "2b74f429c4ac8a18e9bfbd3c730b44add126ebb90723c3b39ce36f475ae8e5aa",
+  "surrogate_multitarget_pulses.json": "2805a1ce42ccf52d68709f40977541890496d29efbd7b9a7d2a1211ce1c0db0f",
+  "wallclock_amortization.csv": "7f37ecd17778d680edeefd95945d77f8266df262c7d2083d732c96f0199595f4"
+}

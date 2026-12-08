@@ -1,0 +1,53 @@
+{
+ "project_id": "QIN-P4-CONTROL",
+ "datasets": [
+  {
+   "id": "D1",
+   "name": "Controlled spin-boson HEOM",
+   "version": "data.npz sha256 11e6cc729a5ec467587f328c3f9843583ef8cdb9a3e5ea9a66710c7db58b42c1",
+   "source": "this study",
+   "license": "generated",
+   "population_or_system": "qubit, Drude-Lorentz bath, Theta = [0.01,0.05] x [1,4], beta 0.5",
+   "observation_unit": "trajectory per (theta, pulse, initial state)",
+   "independent_statistical_unit": "theta draw",
+   "target_definition": "RDM at 40 steps",
+   "time_range": "t in [0,4]",
+   "preprocessing_fit_scope": "none",
+   "split": {
+    "policy": "training samples vs held-out verification theta",
+    "entity_grouping": "theta",
+    "temporal_ordering": "full rollouts",
+    "split_hash": "11e6cc729a5ec467",
+    "test_locked": true
+   },
+   "counts": {
+    "total": 245,
+    "train": 150,
+    "validation": 30,
+    "test": 65,
+    "positive_by_split": {}
+   },
+   "leakage_audit": {
+    "train_test_overlap": "CHECKED_NONE",
+    "duplicate_near_duplicate": "NOT_APPLICABLE",
+    "entity_identity_overlap": "CHECKED_NONE",
+    "future_information": "CHECKED_NONE",
+    "target_derived_features": "CHECKED_NONE",
+    "global_preprocessing_fit": "CHECKED_NONE",
+    "selection_on_test": "CHECKED_NONE",
+    "other": []
+   },
+   "missingness": "none",
+   "known_biases": [
+    "single qubit"
+   ],
+   "expected_shift": [
+    "theta outside box"
+   ],
+   "exclusions": [
+    "none"
+   ],
+   "provenance_verified": true
+  }
+ ]
+}

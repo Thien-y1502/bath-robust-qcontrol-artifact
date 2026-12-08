@@ -1,0 +1,26 @@
+{
+  "title": "Physically Consistent Quantum Memory Surrogates for Bath-Robust Multi-Target Gate Control: Reproducibility Code, Benchmark Data, and Vector Figures (v1.0.0)",
+  "description": "Reproducibility code, 1-qubit multi-target (K=12) depth-6 HEOM verification and CPU wall-clock timings, 2-qubit CZ/CNOT correlated Drude-Lorentz GPU confirmation, and V2 vector figures.",
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "MIT",
+  "version": "1.0.0",
+  "keywords": [
+    "non-Markovian quantum control",
+    "HEOM",
+    "CPTP quantum channels",
+    "multi-target gate synthesis",
+    "two-qubit gates",
+    "reproducibility"
+  ],
+  "creators": [
+    {
+      "name": "Nguyen, Minh Tuan",
+      "affiliation": "Posts and Telecommunications Institute of Technology (PTIT)"
+    },
+    {
+      "name": "Bui, Phi Hung",
+      "affiliation": "Posts and Telecommunications Institute of Technology (PTIT)"
+    }
+  ]
+}

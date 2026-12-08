@@ -1,0 +1,14 @@
+{
+  "device": "cuda",
+  "gpu_name": "NVIDIA RTX A2000 8GB Laptop GPU",
+  "d_S": 4,
+  "d_M": 2,
+  "D": 8,
+  "bath": "Correlated Drude-Lorentz Q_corr = ZxI + 0.7 IxZ, Nk=3, beta=0.5, depth_ver=6 (3360 dim), depth_grape=4 (1120 dim)",
+  "unit_check": {
+    "t2q_fidelity_identity": 1.0000000000000004,
+    "cptp_max_trace_err": 1.5497207641601562e-06
+  },
+  "prep_cptp_1seed_s": 264.70086563332006,
+  "elapsed_total_s": 1308.44
+}

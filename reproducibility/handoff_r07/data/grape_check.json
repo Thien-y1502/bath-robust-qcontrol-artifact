@@ -1,0 +1,9 @@
+{
+ "depth": 4,
+ "max_abs_diff_vs_qutip_same_depth": 9.95924627654593e-06,
+ "max_abs_diff_vs_depth6": 4.2502088678099464e-05,
+ "n_ado_dim": 280,
+ "rk4_substeps": 38,
+ "F_mine": 0.4692121940592994,
+ "F_qutip_depth6": 0.4692014993469907
+}

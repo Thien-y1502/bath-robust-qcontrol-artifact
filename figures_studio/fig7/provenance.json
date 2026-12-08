@@ -1,0 +1,28 @@
+{
+  "stem": "fig7",
+  "preset": "springer_snjnl",
+  "style_version": "V2_LaTeX_Serif_Ortho",
+  "generated_utc": "2026-12-08T20:52:22.949413+00:00",
+  "dpi_png": 600,
+  "outputs": {
+    "pdf": {
+      "file": "fig7.pdf",
+      "sha256": "7fdb33535a22cd95bd219a033e5cd62a68d95348a87d126dd7343da300ad8bbc"
+    },
+    "svg": {
+      "file": "fig7.svg",
+      "sha256": "979079a43f2809c0031c2a57fa748e5f8d4b0629e9fd46a48d28c0b24ebb408e"
+    },
+    "png": {
+      "file": "fig7.png",
+      "sha256": "cf96c2da367883411a4fada1a35467f566c82f5c0e618594222663df275d371a"
+    }
+  },
+  "source_csvs": [
+    {
+      "path": "plot_data.csv",
+      "sha256": "8a738b85a49d4a60c1d7129517c31121561b037f70ddf737012cdc5d59b0e386"
+    }
+  ],
+  "notes": "Two-qubit CZ and CNOT depth-6 HEOM verification and CUDA wall-clock amortization"
+}

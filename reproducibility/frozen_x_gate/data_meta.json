@@ -1,0 +1,11 @@
+{
+ "sha256": "11e6cc729a5ec467587f328c3f9843583ef8cdb9a3e5ea9a66710c7db58b42c1",
+ "seconds": 97.35610461235046,
+ "heom_runs": 880,
+ "heom_seconds": 343.3581418991089,
+ "counts": {
+  "train": 150,
+  "val": 30,
+  "test": 40
+ }
+}

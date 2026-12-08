@@ -1,0 +1,56 @@
+"""P4 contract v2 and amendment log entry AM1 (2026-10-25, amended before any data generation)."""
+SETUP = ("Qubit, H(t) = u_x(t) sigma_x + u_y(t) sigma_y with |u| <= 2 (u = 2 tanh z), 8 piecewise-constant segments, T = 4, dt = 0.1; "
+         "Drude-Lorentz bath on sigma_z, beta = 0.5 (3 Matsubara terms, terminator), HEOM depth 6; Theta = lambda in [0.01, 0.05] x gamma in [1, 4]; "
+         "target X gate exp(-i pi/2 sigma_x); average gate fidelity from the map reconstructed from 4 tomographic inputs.")
+
+contract = {"experiment_id": "QIN-P4-v2", "scientific_version": "2", "frozen_before_final_test": True, "freeze_timestamp": "2026-10-25 (v2 before data; AM1)",
+    "research_questions": [
+        {"id": "RQ1", "question": "Does robust (CVaR over Theta) optimisation through the CPTP surrogate give higher HEOM-verified mean and worst-case gate fidelity over held-out bath parameters than (a) direct HEOM-in-the-loop evolution strategy with the same HEOM budget as the surrogate training data, (b) the best pulse in the training data, (c) the closed-system pulse, (d) robust optimisation on the Markovian white-noise Lindblad model?",
+         "claim_ids": ["C1"], "supporting_result": "paired over 25 held-out theta, Holm", "falsifier": "any of (a)-(d) at parity or better"},
+        {"id": "RQ2", "question": "Is the surrogate-reality gap G = F_hat - F at the surrogate optimum smaller for the CPTP surrogate than for an unconstrained recurrent (GRU/LSTM-type) surrogate, and does the unconstrained surrogate report infeasible fidelities (F_hat > 1 or non-PSD Choi)?",
+         "claim_ids": ["C2"], "supporting_result": "G with bootstrap CI over theta, seeds", "falsifier": "no difference"},
+        {"id": "RQ3", "question": "Does the robust objective improve worst-case verified fidelity over nominal (centre-theta) surrogate optimisation?",
+         "claim_ids": ["C3"], "supporting_result": "paired worst-case and CVaR", "falsifier": "no improvement"},
+        {"id": "RQ4", "question": "Cost: HEOM calls and wall-clock of each controller, and fidelity relative to a 10x-budget HEOM evolution-strategy reference.",
+         "claim_ids": ["C4"], "supporting_result": "table", "falsifier": "surrogate pipeline needs more HEOM calls than ES for the same fidelity"}],
+    "datasets": [{"name": "Controlled spin-boson HEOM", "version": "generated", "provenance": "this study (QuTiP 5.3.1 HEOMSolver)", "license": "released with code",
+                  "population_or_system": SETUP + " Training pulses: z ~ N(0, 1) per segment and axis.",
+                  "statistical_unit": "held-out theta (verification); (theta, pulse) sample (surrogate accuracy)",
+                  "split_policy": "150 train / 30 val / 40 test (theta, pulse) samples x 4 tomographic states; robust objective on a 4x4 theta grid; verification on 25 uniform random theta (separate seed)",
+                  "split_hash": "at generation", "leakage_checks": ["verification theta drawn with a separate seed, never used in training or optimisation"], "known_biases": ["single qubit", "fixed temperature"]}],
+    "method": {"name": "Robust control through the control-conditioned CPTP memory surrogate", "scientific_identity": "code hash at run",
+               "config": {"W": 8, "dM": 2, "kraus_rank": 4, "train_steps": 1000, "batch": 32, "lr_pilot": [0.001, 0.003], "pilot_steps": 300, "seeds": [0, 1, 2], "cvar_alpha": 0.25,
+                          "opt": "Adam lr 0.05, 300 iterations, 4 restarts run as one batch (one from the closed-system pulse), best restart by surrogate objective"},
+               "information_access": "Theta box, controls, HEOM training data; no HEOM in the optimisation loop"},
+    "baselines": [
+        {"name": "HEOM-in-the-loop (1+4)-ES, same HEOM budget (150 gate evaluations = 600 HEOM runs), objective on the 4 Theta corners", "role": "simple", "source": "standard derivative-free optimisation",
+         "tuning_budget": "fixed sigma0 = 0.5, 1/5 rule", "compute_budget": "equal HEOM calls to surrogate training data", "information_access": "Theta box, exact dynamics", "fairness_notes": "spends the data budget directly on optimisation; 3 seeds"},
+        {"name": "Best pulse in the training data", "role": "simple", "source": "one-line heuristic", "tuning_budget": "none", "compute_budget": "zero extra", "information_access": "training data", "fairness_notes": "selected by its single-theta training fidelity"},
+        {"name": "Closed-system pulse (constant u_x = pi/8)", "role": "simple", "source": "textbook", "tuning_budget": "none", "compute_budget": "zero", "information_access": "target only", "fairness_notes": "noise-unaware"},
+        {"name": "Robust optimisation on the Markovian white-noise Lindblad model (coherence decay rate 8 lambda/(gamma beta))", "role": "closest", "source": "robust Markovian control", "tuning_budget": "same optimiser", "compute_budget": "no HEOM", "information_access": "Theta box", "fairness_notes": "Markov approximation of the same bath"},
+        {"name": "Robust optimisation through an unconstrained GRU surrogate (LSTM-control type)", "role": "closest", "source": "LSTM control 2026", "tuning_budget": "shared LR pilot", "compute_budget": "same data and steps", "information_access": "same", "fairness_notes": "unconstrained Bloch outputs"},
+        {"name": "Nominal optimisation through the CPTP surrogate at the centre theta", "role": "ablation", "source": "this study", "tuning_budget": "same", "compute_budget": "same", "information_access": "centre theta", "fairness_notes": "isolates the robust objective"},
+        {"name": "HEOM-in-the-loop (1+4)-ES with 10x budget on the 16-point grid", "role": "oracle", "source": "reference", "tuning_budget": "same", "compute_budget": "10x data budget", "information_access": "exact dynamics", "fairness_notes": "practical upper reference, 1 seed"}],
+    "metrics": {"primary": ["verified_mean_infidelity", "verified_worst_case_fidelity", "surrogate_reality_gap"], "secondary": ["heom_calls", "wall_clock", "surrogate_test_error"], "exploratory": ["certified_bound_coverage"],
+                "direction": {"verified_mean_infidelity": "lower_is_better", "verified_worst_case_fidelity": "higher_is_better"}},
+    "statistical_unit": "held-out theta (25), fidelities averaged over 3 seeds for seeded controllers",
+    "replication_plan": {"seeds_or_repetitions": [0, 1, 2], "paired_across_methods": True, "justification": "same verification theta for all pulses"},
+    "statistical_plan": {"estimand": "mean paired difference in HEOM-verified infidelity", "uncertainty": "95% bootstrap over theta; worst case reported per seed (mean, sd)", "tests": ["bootstrap p"],
+                         "effect_sizes": ["absolute and relative infidelity"], "multiplicity": "Holm within family", "resampling_unit": "theta"},
+    "ablations": [{"id": "ABL1", "component": "robust objective", "control": "nominal surrogate optimisation", "mechanism_claim": "C3"},
+                  {"id": "ABL2", "component": "complete positivity", "control": "GRU surrogate", "mechanism_claim": "C2"}],
+    "negative_controls": ["closed-system pulse", "nominal pulse over Theta"],
+    "robustness": [{"id": "ROB1", "shift_or_perturbation": "held-out theta inside Theta", "severity_values": [0], "claim_id": "C1"}],
+    "cost_measurements": ["wall_clock", "HEOM_calls"], "falsifiers": ["same-budget ES or Markov robust control at parity or better"],
+    "success_failure_rules": ["claims only from HEOM-verified fidelities", "budget <= 40 min (local CPU, 4 workers)", "negative results reported"],
+    "claim_map": {"C1": ["RQ1"], "C2": ["RQ2"], "C3": ["RQ3"], "C4": ["RQ4"]},
+    "test_set_reuse_policy": "verification theta used once; no redesign after verification without log", "deviations_require_log": True}
+
+AM1 = {"id": "AM1", "date": "2026-10-25",
+       "trigger": "Feasibility check before data: HEOM with piecewise controls is cheap (0.25 s per trajectory at depth 5; depth 5 vs 8 differ by <= 2e-4), so direct HEOM optimisation is a feasible same-budget challenger; the v1 Theta (lambda 0.2-0.6) leaves almost no coherence over T = 4 (white-noise coherence decay rate 8 lambda/(gamma beta) >= 0.5).",
+       "evidence_examined": ["scratch heomtest.py (3 bath points, one random pulse); no training data or results"], "final_test_examined": False,
+       "diagnosis": "v1 contract lacked a same-budget simple challenger and used a bath box where control is nearly irrelevant.",
+       "change": "v2: Theta = [0.01,0.05] x [1,4]; two control axes; added same-budget HEOM ES, best-of-data and closed-system baselines and a 10x-budget ES reference; nominal HEOM GRAPE (finite differences, unaffordable) removed; AIQD-type surrogate dropped for compactness (weakest in Paper 2).",
+       "scientific_justification": "Amendment before any data generation or training; adds challengers; cannot be outcome-driven.",
+       "seeds_removed": [], "metrics_removed": [], "previous_test_demoted_to_development": False,
+       "independent_confirmation_plan": "NOT_REQUIRED (no test inspected)", "decision": "FREEZE"}

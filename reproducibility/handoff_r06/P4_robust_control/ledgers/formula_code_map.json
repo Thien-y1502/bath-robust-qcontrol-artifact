@@ -1,0 +1,87 @@
+{
+ "project_id": "QIN-P4-CONTROL",
+ "objects": [
+  {
+   "id": "F1",
+   "origin": "ADAPTED",
+   "source": "Paper 2 CPTP memory embedding",
+   "equation_label": "eq:ctrl-surrogate",
+   "scientific_role": "control-conditioned surrogate",
+   "assumptions": [
+    "A1"
+   ],
+   "algorithm_step": "rollout",
+   "code_location": "code/p4ctrl.py:CPTPCtrl",
+   "inputs": [
+    "theta",
+    "u",
+    "rho0"
+   ],
+   "outputs": [
+    "rho_T"
+   ],
+   "unit_or_range": "density matrices",
+   "approximation_or_stabilization": "none",
+   "tests": [
+    "linearity, Choi"
+   ],
+   "experiment_refs": [
+    "RQ1",
+    "RQ2"
+   ],
+   "known_deviations": []
+  },
+  {
+   "id": "F2",
+   "origin": "PROPOSED",
+   "equation_label": "eq:robust-obj",
+   "scientific_role": "CVaR / worst-case objective over Theta",
+   "assumptions": [
+    "A2"
+   ],
+   "algorithm_step": "optimisation",
+   "code_location": "code/p4ctrl.py:optimise",
+   "inputs": [
+    "surrogate",
+    "theta samples"
+   ],
+   "outputs": [
+    "u*"
+   ],
+   "unit_or_range": "fidelity",
+   "approximation_or_stabilization": "smooth min",
+   "tests": [
+    "gradient check"
+   ],
+   "experiment_refs": [
+    "RQ1"
+   ],
+   "known_deviations": []
+  },
+  {
+   "id": "F3",
+   "origin": "PROPOSED",
+   "equation_label": "lem:gap",
+   "scientific_role": "verified fidelity bound |F - F_hat| <= D",
+   "assumptions": [],
+   "algorithm_step": "certificate",
+   "code_location": "code/redteam_T2.py",
+   "inputs": [
+    "rho",
+    "rho_hat"
+   ],
+   "outputs": [
+    "bound"
+   ],
+   "unit_or_range": "fidelity",
+   "approximation_or_stabilization": "none",
+   "tests": [
+    "redteam_T2.json PASS"
+   ],
+   "experiment_refs": [
+    "RQ2"
+   ],
+   "known_deviations": []
+  }
+ ]
+}

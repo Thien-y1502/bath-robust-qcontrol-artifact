@@ -1,0 +1,31 @@
+{
+ "K_max_over_ball": 3.8284231323857956,
+ "K_unseen_states_mean": 2.050192651302197,
+ "per_model": {
+  "CPTP-ME (W8,dM2)": {
+   "violations": 0,
+   "checks": 38400,
+   "violation_frac": 0.0,
+   "median_lhs_over_bound": 0.46238956677984033
+  },
+  "GRU-AR": {
+   "violations": 3211,
+   "checks": 38400,
+   "violation_frac": 0.08361979166666667,
+   "median_lhs_over_bound": 0.48476251948131766
+  },
+  "Banchi-RNN": {
+   "violations": 5350,
+   "checks": 38400,
+   "violation_frac": 0.13932291666666666,
+   "median_lhs_over_bound": 0.49270886271922326
+  },
+  "AIQD-su(2)": {
+   "violations": 6372,
+   "checks": 38400,
+   "violation_frac": 0.1659375,
+   "median_lhs_over_bound": 0.5616629689541348
+  }
+ },
+ "PASS_linear_model": true
+}

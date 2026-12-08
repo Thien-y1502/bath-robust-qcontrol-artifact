@@ -1,0 +1,212 @@
+{
+ "project_id": "QIN-P4-CONTROL",
+ "claims": [
+  {
+   "id": "C1",
+   "text": "Robust (CVaR over the bath box) optimisation through the control-conditioned CPTP surrogate yields X-gate pulses with HEOM-verified mean fidelity 0.922 and worst-case 0.865 over 25 held-out bath parameters (3 seeds, sd 0.003), lowering the mean infidelity by 35-58% relative to every challenger: HEOM-in-the-loop CMA-ES with 10x the HEOM budget (0.880 / 0.820), the same with equal budget (0.812), the frozen (1+4)-ES (0.848), robust optimisation on the Markovian white-noise model (0.861), the best training pulse (0.830) and the closed-system pulse (0.834); all Holm p < 0.001. Confirmed on a fresh draw of 25 bath parameters (mean fidelity 0.929 vs 0.883 for 10x-budget CMA-ES; infidelity -39%, Holm p < 0.001).",
+   "type": "comparative",
+   "status": "SUPPORTED",
+   "scope": "single qubit, sigma_x/sigma_y control, T = 4, Drude-Lorentz bath lambda in [0.01, 0.05], gamma in [1, 4], beta = 0.5; CMA-ES comparison is post-hoc (DEV1)",
+   "assumptions": [
+    "A2",
+    "A3"
+   ],
+   "evidence": [
+    {
+     "type": "experiment",
+     "ref": "results/run/stats_paired.csv",
+     "strength": "DIRECT"
+    },
+    {
+     "type": "experiment",
+     "ref": "results/run/cma_stats.csv",
+     "strength": "DIRECT"
+    },
+    {
+     "type": "experiment",
+     "ref": "results/run/verification_with_cma.csv",
+     "strength": "DIRECT"
+    },
+    {
+     "type": "experiment",
+     "ref": "results/run/confirm_fresh_stats.csv",
+     "strength": "DIRECT"
+    }
+   ],
+   "contradicting_evidence": [],
+   "uncertainty": "95% paired bootstrap over 25 held-out theta; seed sd",
+   "manuscript_allowed": true,
+   "allowed_sections": [
+    "abstract",
+    "results",
+    "conclusion"
+   ],
+   "stronger_prohibited_wording": [
+    "optimal control",
+    "globally optimal pulse",
+    "beats all optimisers"
+   ]
+  },
+  {
+   "id": "C7",
+   "text": "Against the strongest exact-model baseline, robust GRAPE with exact gradients through HEOM (depth-4 generator, L-BFGS, same CVaR objective; implementation within 1e-5 of QuTiP), the surrogate pulses reach the same verified performance: mean fidelity 0.9217 vs 0.9223 on the held-out bath parameters (infidelity +0.7%, p = 0.004) and 0.9290 vs 0.9290 on a fresh draw (parity, p = 0.90), while GRAPE needs about 8.6e3 forward (1.7e4 forward+backward) depth-4 HEOM trajectory propagations per seed, i.e. 10-20x the surrogate's 880 depth-6 training trajectories.",
+   "type": "comparative",
+   "status": "SUPPORTED",
+   "scope": "single qubit; GRAPE optimises with HEOM depth 4, all pulses verified at depth 6; post-hoc baseline (DEV2)",
+   "assumptions": [
+    "A3"
+   ],
+   "evidence": [
+    {
+     "type": "experiment",
+     "ref": "results/run/grape_verification.csv, grape_seed*.json, grape_check.json",
+     "strength": "DIRECT"
+    }
+   ],
+   "contradicting_evidence": [],
+   "uncertainty": "95% paired bootstrap over 25 theta per set; 3 seeds",
+   "manuscript_allowed": true,
+   "allowed_sections": [
+    "abstract",
+    "results",
+    "conclusion"
+   ],
+   "stronger_prohibited_wording": [
+    "better than GRAPE",
+    "globally optimal"
+   ]
+  },
+  {
+   "id": "C2",
+   "text": "The unconstrained GRU surrogate is exploited by the optimiser: at its optimum it predicts infeasible fidelities up to 1.032 and overestimates the verified fidelity by 0.094 on average, whereas the CPTP surrogate's gap is -0.005 (mean |G| 0.011); paired |G| difference 0.083 (95% CI 0.079-0.087).",
+   "type": "mechanism",
+   "status": "SUPPORTED",
+   "scope": "same data, steps and optimiser for both surrogates",
+   "assumptions": [],
+   "evidence": [
+    {
+     "type": "experiment",
+     "ref": "results/run/gap.csv",
+     "strength": "DIRECT"
+    }
+   ],
+   "contradicting_evidence": [],
+   "uncertainty": "95% paired bootstrap over theta",
+   "manuscript_allowed": true,
+   "allowed_sections": [
+    "abstract",
+    "results",
+    "discussion"
+   ],
+   "stronger_prohibited_wording": [
+    "CP eliminates exploitation in general"
+   ]
+  },
+  {
+   "id": "C3",
+   "text": "The robust objective improves verified performance over nominal centre-theta optimisation through the same surrogate, but modestly: mean infidelity -5.9% (Holm p < 0.001), worst-case fidelity 0.865 vs 0.860.",
+   "type": "comparative",
+   "status": "SUPPORTED",
+   "scope": "bath box of this study; small box-width effect",
+   "assumptions": [],
+   "evidence": [
+    {
+     "type": "experiment",
+     "ref": "results/run/stats_paired.csv",
+     "strength": "DIRECT"
+    }
+   ],
+   "contradicting_evidence": [],
+   "uncertainty": "95% CI",
+   "manuscript_allowed": true,
+   "allowed_sections": [
+    "results",
+    "discussion"
+   ],
+   "stronger_prohibited_wording": [
+    "robustness is essential"
+   ]
+  },
+  {
+   "id": "C4",
+   "text": "Cost: the surrogate pipeline uses 880 HEOM trajectories (training data) plus about 17 CPU-minutes of training and optimisation per pulse family; the 10x-budget CMA-ES uses 5,952 HEOM trajectories (about 10 min wall-clock on 4 cores) and remains less accurate. Single-qubit HEOM is cheap (0.25 s per trajectory), so the cost advantage is in HEOM calls, not wall-clock.",
+   "type": "deployment_practicality",
+   "status": "PARTIALLY_SUPPORTED",
+   "scope": "single-qubit HEOM; cost ratios will differ for expensive solvers (not measured)",
+   "assumptions": [],
+   "evidence": [
+    {
+     "type": "experiment",
+     "ref": "results/run/report.md",
+     "strength": "DIRECT"
+    },
+    {
+     "type": "experiment",
+     "ref": "results/run/cma_pulses.json",
+     "strength": "DIRECT"
+    }
+   ],
+   "contradicting_evidence": [
+    "wall-clock of the surrogate pipeline exceeds that of CMA-ES here"
+   ],
+   "uncertainty": "single runs",
+   "manuscript_allowed": true,
+   "allowed_sections": [
+    "results",
+    "discussion"
+   ],
+   "stronger_prohibited_wording": [
+    "faster than HEOM optimisation",
+    "scalable to many qubits"
+   ]
+  },
+  {
+   "id": "C5",
+   "text": "The surrogate predicts held-out random-pulse dynamics with mean trace distance 0.0087 (CPTP, all states valid) vs 0.037 for the GRU (6.3% invalid states).",
+   "type": "descriptive",
+   "status": "SUPPORTED",
+   "scope": "40 held-out (theta, pulse) samples",
+   "assumptions": [],
+   "evidence": [
+    {
+     "type": "experiment",
+     "ref": "results/run/surrogate_test.csv",
+     "strength": "DIRECT"
+    }
+   ],
+   "contradicting_evidence": [],
+   "uncertainty": "3 seeds",
+   "manuscript_allowed": true,
+   "allowed_sections": [
+    "results"
+   ],
+   "stronger_prohibited_wording": [
+    "accurate for arbitrary pulses"
+   ]
+  },
+  {
+   "id": "C6",
+   "text": "Pulses optimised through the surrogate are certified by HEOM verification only on the finite verification set; a certified worst-case bound over the continuous bath box was not established.",
+   "type": "theoretical",
+   "status": "SUPPORTED",
+   "scope": "limitation",
+   "assumptions": [],
+   "evidence": [
+    {
+     "type": "experiment",
+     "ref": "results/run/verification.csv",
+     "strength": "DIRECT"
+    }
+   ],
+   "contradicting_evidence": [],
+   "uncertainty": "NOT_APPLICABLE",
+   "manuscript_allowed": true,
+   "allowed_sections": [
+    "limitations"
+   ],
+   "stronger_prohibited_wording": [
+    "certified robust control"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "project_id": "QIN-P4-CONTROL",
+ "metrics": [
+  {
+   "metric_id": "verified_worst_case_fidelity",
+   "formula": "min over held-out theta of HEOM fidelity of the optimised pulse",
+   "population": "25 held-out theta",
+   "conditioning": "controller",
+   "numerator": "none",
+   "denominator": "none",
+   "unit": "fidelity",
+   "orientation": "maximize",
+   "independent_unit": "theta",
+   "aggregation": "min and CVaR; bootstrap",
+   "undefined_policy": "UNDEFINED",
+   "data_source": "results/verification.csv"
+  },
+  {
+   "metric_id": "surrogate_reality_gap",
+   "formula": "F_hat(u*) - F_HEOM(u*)",
+   "population": "optimised pulses x held-out theta",
+   "conditioning": "surrogate type",
+   "numerator": "none",
+   "denominator": "none",
+   "unit": "fidelity",
+   "orientation": "minimize",
+   "independent_unit": "theta",
+   "aggregation": "mean, max",
+   "undefined_policy": "UNDEFINED",
+   "data_source": "results/verification.csv"
+  },
+  {
+   "metric_id": "wall_clock",
+   "formula": "seconds to optimise one robust pulse",
+   "population": "controllers",
+   "conditioning": "controller",
+   "numerator": "none",
+   "denominator": "none",
+   "unit": "s",
+   "orientation": "minimize",
+   "independent_unit": "run",
+   "aggregation": "median",
+   "undefined_policy": "NOT_APPLICABLE",
+   "data_source": "results/timing.csv"
+  }
+ ]
+}

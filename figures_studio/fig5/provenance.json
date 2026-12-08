@@ -1,0 +1,28 @@
+{
+  "stem": "fig5",
+  "preset": "springer_snjnl",
+  "style_version": "V2_LaTeX_Serif_Ortho",
+  "generated_utc": "2026-12-08T20:52:16.239113+00:00",
+  "dpi_png": 600,
+  "outputs": {
+    "pdf": {
+      "file": "fig5.pdf",
+      "sha256": "1ed103a371a6bb6d7ef6f114b5dfc3f2b7749d14d6084ab7469ebc78a3c51ac7"
+    },
+    "svg": {
+      "file": "fig5.svg",
+      "sha256": "b1ef41f27fc75873b148d0e970fa24aab0c4ce4c16caae0914aa3bbaf7a47396"
+    },
+    "png": {
+      "file": "fig5.png",
+      "sha256": "8c844e83b8ec27ca7cf78397aac0c6493026515f96ae60a00d4ccc356d6a5268"
+    }
+  },
+  "source_csvs": [
+    {
+      "path": "plot_data.csv",
+      "sha256": "e975ef25f666adf27566f8b3c4ccb7e72a7683f8a33a5e6c43b464fe219f5563"
+    }
+  ],
+  "notes": "Bath-parameter robustness landscape"
+}

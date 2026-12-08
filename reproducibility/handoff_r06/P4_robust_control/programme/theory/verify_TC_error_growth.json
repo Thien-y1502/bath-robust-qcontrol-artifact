@@ -1,0 +1,75 @@
+{
+ "test|CPTP-ME (W8,dM2)": {
+  "err_5_10": 0.009270243494436727,
+  "err_15_20": 0.010919997182354561,
+  "growth_ratio": 1.1779622821027178,
+  "worst_set_max_t_gt_10": 0.06914825737476349
+ },
+ "test|Markov (W1,dM1)": {
+  "err_5_10": 0.015132880793898948,
+  "err_15_20": 0.013426275584875837,
+  "growth_ratio": 0.8872253583262775,
+  "worst_set_max_t_gt_10": 0.09037985652685165
+ },
+ "test|Free-linear (W8,dM2)": {
+  "err_5_10": 0.007264543066135957,
+  "err_15_20": 0.009001174989010905,
+  "growth_ratio": 1.2390559057967936,
+  "worst_set_max_t_gt_10": 0.10088325291872025
+ },
+ "test|GRU-AR": {
+  "err_5_10": 0.014754206382494885,
+  "err_15_20": 0.012756717367461532,
+  "growth_ratio": 0.864615624639542,
+  "worst_set_max_t_gt_10": 0.0916983112692833
+ },
+ "test|Banchi-RNN": {
+  "err_5_10": 0.015916901509510355,
+  "err_15_20": 0.014837147197802549,
+  "growth_ratio": 0.9321630336744465,
+  "worst_set_max_t_gt_10": 0.09576872736215591
+ },
+ "test|AIQD-su(2)": {
+  "err_5_10": 0.037687847903463995,
+  "err_15_20": 0.09276686867303216,
+  "growth_ratio": 2.461453063349518,
+  "worst_set_max_t_gt_10": 0.41635048389434814
+ },
+ "ood_lambda|CPTP-ME (W8,dM2)": {
+  "err_5_10": 0.0094695667355787,
+  "err_15_20": 0.011001840909337625,
+  "growth_ratio": 1.1618103780822326,
+  "worst_set_max_t_gt_10": 0.047594040632247925
+ },
+ "ood_lambda|Markov (W1,dM1)": {
+  "err_5_10": 0.01798036749821622,
+  "err_15_20": 0.01902917163479142,
+  "growth_ratio": 1.0583305172532902,
+  "worst_set_max_t_gt_10": 0.06756788492202759
+ },
+ "ood_lambda|Free-linear (W8,dM2)": {
+  "err_5_10": 0.009054199918545783,
+  "err_15_20": 0.011572854867391291,
+  "growth_ratio": 1.2781753188027722,
+  "worst_set_max_t_gt_10": 0.06362834572792053
+ },
+ "ood_lambda|GRU-AR": {
+  "err_5_10": 0.018297606856934726,
+  "err_15_20": 0.017840743495710194,
+  "growth_ratio": 0.9750315238054543,
+  "worst_set_max_t_gt_10": 0.047383006662130356
+ },
+ "ood_lambda|Banchi-RNN": {
+  "err_5_10": 0.014659516986878592,
+  "err_15_20": 0.014644512860290705,
+  "growth_ratio": 0.998976492431414,
+  "worst_set_max_t_gt_10": 0.051385026425123215
+ },
+ "ood_lambda|AIQD-su(2)": {
+  "err_5_10": 0.0324041395675391,
+  "err_15_20": 0.06444965422078966,
+  "growth_ratio": 1.988932743807591,
+  "worst_set_max_t_gt_10": 0.157393679022789
+ },
+ "note": "Dissipative spin-boson dynamics contract toward steady states: autoregressive unconstrained models (GRU, Banchi) show no error blow-up (growth <= 1); only the non-autoregressive direct map (AIQD) grows (x2-2.5). The CPTP non-expansiveness lemma is correct but not empirically discriminating on this task."
+}

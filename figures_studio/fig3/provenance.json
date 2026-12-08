@@ -1,0 +1,28 @@
+{
+  "stem": "fig3",
+  "preset": "springer_snjnl",
+  "style_version": "V2_LaTeX_Serif_Ortho",
+  "generated_utc": "2026-12-08T20:52:09.064431+00:00",
+  "dpi_png": 600,
+  "outputs": {
+    "pdf": {
+      "file": "fig3.pdf",
+      "sha256": "a59882b4ed35364bfc074c478fd1bb07649490bd4810daaac4efb2831b123649"
+    },
+    "svg": {
+      "file": "fig3.svg",
+      "sha256": "70ebf43c3e4784d51af4c7a7dcadc3acf177317795adfa1f31e788953ff96691"
+    },
+    "png": {
+      "file": "fig3.png",
+      "sha256": "da3a2edef79f7d97af2e44999885c6b66681bdf9102eaeefda68807b29486591"
+    }
+  },
+  "source_csvs": [
+    {
+      "path": "plot_data.csv",
+      "sha256": "c68a49ff6393b293ea86eb466c25b41a562381f3fec2e90fb6376128aee0729c"
+    }
+  ],
+  "notes": "Multi-target fidelity and hallucination across 12 gates"
+}
