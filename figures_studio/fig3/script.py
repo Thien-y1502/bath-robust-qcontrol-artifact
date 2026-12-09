@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "_SHARED_Q1_STUDIO_V2"))
-from q1_figure_kit import OI, apply_style, style_axes, export_figure
+from q1_figure_kit import OI, apply_style, style_axes, place_top_legend, export_figure
 
 DIR = Path(__file__).resolve().parent
 ROOT = DIR.parents[1]
@@ -30,7 +30,7 @@ def main():
     piv_gap = df.pivot(index="gate", columns="method", values="mean_abs_gap").loc[GATE_ORDER]
 
     x = np.arange(len(GATE_ORDER))
-    fig, (axL, axR) = plt.subplots(1, 2, figsize=(9.2, 3.95), gridspec_kw={"width_ratios": [1.18, 1.0]}, constrained_layout=True)
+    fig, (axL, axR) = plt.subplots(1, 2, figsize=(9.4, 4.40), gridspec_kw={"width_ratios": [1.18, 1.0]}, constrained_layout=True)
 
     styles = [
         ("CPTP-ME-robust", OI["blue"], "o", "-", 2.0, 5.5, "CPTP-ME-robust (3 seeds)"),
@@ -56,7 +56,6 @@ def main():
     axL.set_ylabel(r"Depth-6 HEOM mean fidelity $F$")
     axL.set_title("(a) Multi-Target Synthesis (Depth-6 HEOM)", loc="left")
     style_axes(axL, grid="major")
-    axL.legend(loc="lower right", ncol=2, fontsize=9.0, columnspacing=0.65, handletextpad=0.3)
 
     w = 0.36
     axR.bar(x - w / 2, piv_np["GRU-robust"].values, width=w, color=OI["orange"], alpha=0.86, edgecolor="white",
@@ -81,9 +80,13 @@ def main():
     axR.spines["top"].set_visible(False)
     axR2.spines["top"].set_visible(False)
 
+    hL, lL = axL.get_legend_handles_labels()
     h1, l1 = axR.get_legend_handles_labels()
     h2, l2 = axR2.get_legend_handles_labels()
-    axR.legend(h1 + h2, l1 + l2, loc="upper left", fontsize=9.0, ncol=1)
+    place_top_legend(
+        fig, hL + h1 + h2, lL + l1 + l2, ncol=5, y=0.83, top_margin=0.78,
+        fontsize=9.0, columnspacing=0.85, handletextpad=0.3,
+    )
 
     export_figure(fig, DIR, "fig3", overleaf_pdf=OV_PDF, source_csvs=[DATA],
                   preset="springer_snjnl", dpi=600, notes="Multi-target fidelity and hallucination across 12 gates")

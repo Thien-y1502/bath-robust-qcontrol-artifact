@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "_SHARED_Q1_STUDIO_V2"))
-from q1_figure_kit import OI, apply_style, style_axes, ortho_callout, export_figure
+from q1_figure_kit import OI, apply_style, style_axes, ortho_callout, place_top_legend, export_figure
 
 DIR = Path(__file__).resolve().parent
 ROOT = DIR.parents[1]
@@ -36,7 +36,6 @@ def main():
     ax.text(0.05, 0.94, "CPTP-ME: 0.9217\nGRAPE: 0.9223\nDiff: $-0.00053$",
             transform=ax.transAxes, va="top", ha="left", fontsize=9.0,
             bbox=dict(boxstyle="round,pad=0.25", facecolor=OI["slate_bg"], edgecolor="#CBD5E1", lw=0.75))
-    ax.legend(loc="lower right", fontsize=9.0)
     style_axes(ax, grid="major")
 
     # Panel (b)
@@ -53,7 +52,6 @@ def main():
     ax.text(0.05, 0.94, "Infidelity cut:\n$-34.8\\%$ vs. GRU\n$-34.7\\%$ vs. CMA-10x",
             transform=ax.transAxes, va="top", ha="left", fontsize=9.0,
             bbox=dict(boxstyle="round,pad=0.25", facecolor=OI["gold_bg"], edgecolor=OI["gold"], lw=0.75))
-    ax.legend(loc="lower right", fontsize=9.0)
     style_axes(ax, grid="major")
 
     # Panel (c)
@@ -84,8 +82,8 @@ def main():
     ax.set_xlabel(r"Depth-6 HEOM fidelity $F$")
     ax.set_ylabel(r"Surrogate score $\widehat{F}$")
     ax.set_title("(c) Surrogate Hallucination Gap", loc="left")
-    ax.legend(loc="lower right", fontsize=9.0, handletextpad=0.3)
     style_axes(ax, grid="major")
+    place_top_legend(fig, ncol=4, y=0.83, top_margin=0.79, fontsize=9.0, columnspacing=0.9, handletextpad=0.3)
 
     export_figure(fig, DIR, "fig2", overleaf_pdf=OV_PDF, source_csvs=[DATA],
                   preset="springer_snjnl", dpi=600, notes="Paired X-gate fidelity and hallucination gap")

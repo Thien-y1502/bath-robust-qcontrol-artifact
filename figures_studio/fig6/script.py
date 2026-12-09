@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "_SHARED_Q1_STUDIO_V2"))
-from q1_figure_kit import OI, apply_style, style_axes, export_figure
+from q1_figure_kit import OI, apply_style, style_axes, place_top_legend, export_figure
 
 DIR = Path(__file__).resolve().parent
 ROOT = DIR.parents[1]
@@ -60,8 +60,10 @@ def main():
         h, l = ax.get_legend_handles_labels()
         for hi, li in zip(h, l):
             handles_by_label.setdefault(li, hi)
-    fig.legend(handles_by_label.values(), handles_by_label.keys(),
-               loc="outside upper center", ncol=6, fontsize=9.0, columnspacing=0.8, handletextpad=0.35)
+    place_top_legend(
+        fig, list(handles_by_label.values()), list(handles_by_label.keys()),
+        ncol=6, y=0.88, top_margin=0.84, fontsize=9.0, columnspacing=0.8, handletextpad=0.35,
+    )
 
     axes[1, 0].set_xlabel(r"Time $t$ ($8$ segments, $\delta=0.5$)")
     axes[1, 1].set_xlabel(r"Time $t$ ($8$ segments, $\delta=0.5$)")

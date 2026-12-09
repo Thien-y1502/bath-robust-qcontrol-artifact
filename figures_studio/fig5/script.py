@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "_SHARED_Q1_STUDIO_V2"))
-from q1_figure_kit import OI, apply_style, style_axes, ortho_callout, export_figure
+from q1_figure_kit import OI, apply_style, style_axes, ortho_callout, place_top_legend, export_figure
 
 DIR = Path(__file__).resolve().parent
 ROOT = DIR.parents[1]
@@ -21,7 +21,7 @@ def main():
     df_t = df[df["gate"] == "T"].copy()
     grid_lam, grid_gam = np.meshgrid(np.linspace(0.01, 0.05, 4), np.linspace(1.0, 4.0, 4))
 
-    fig, axes = plt.subplots(1, 3, figsize=(9.4, 3.45), sharey=True, constrained_layout=True)
+    fig, axes = plt.subplots(1, 3, figsize=(9.4, 3.75), sharey=True, constrained_layout=True)
 
     panels = [
         (axes[0], df_x, "CPTP-ME-robust", "viridis", (0.86, 0.965),
@@ -72,7 +72,7 @@ def main():
         ax.set_title(title, loc="left")
         style_axes(ax, grid="major")
 
-    axes[0].legend(loc="upper left", fontsize=9.0)
+    place_top_legend(fig, ncol=2, y=0.88, top_margin=0.84, fontsize=9.0)
 
     export_figure(fig, DIR, "fig5", overleaf_pdf=OV_PDF, source_csvs=[DATA],
                   preset="springer_snjnl", dpi=600, notes="Bath-parameter robustness landscape")

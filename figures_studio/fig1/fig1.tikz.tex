@@ -32,7 +32,7 @@
   darr/.style={->, dashed, line width=1.10pt, rounded corners=3pt},
   lblpill/.style={
     font=\rmfamily\fontsize{8.8}{10.2}\selectfont\bfseries,
-    fill=white, inner sep=2.5pt, rounded corners=1.5pt, align=center
+    inner sep=2.0pt, align=center
   },
   box/.style={
     draw=#1, fill=#1Bg, line width=1.05pt, rounded corners=3.5pt,
@@ -178,10 +178,10 @@
 % Orthogonal Layer 2 -> Layer 3 drops cleanly in the whitespace gap!
 \coordinate (gapY) at ($(L2box.south)!0.5!(L3box.north)$);
 \draw[darr, oiGold] (hyper.south) -- (hyper.south |- gapY) -| ($(meminit.north east) + (-0.25cm, 0)$)
-  node[pos=0.35, lblpill, text=oiGold] {$\tau_\theta$};
+  node[pos=0.30, lblpill, above=2pt, text=oiGold] {$\tau_\theta$};
 
 \draw[oarr, oiBlue] (qrsoft.south) -- (qrsoft.south |- gapY) -| (cptpstep.north)
-  node[pos=0.35, lblpill, text=oiBlue] {$\{K_{s,k,a},\, w_{s,k}\}$};
+  node[pos=0.28, lblpill, above=2pt, text=oiBlue] {$\{K_{s,k,a},\, w_{s,k}\}$};
 
 % Internal Layer 3 orthogonal arrows
 \draw[oarr, oiGold]  (meminit.east) -- (cptpstep.west);

@@ -6,12 +6,8 @@
   "license": "MIT",
   "version": "1.0.0",
   "keywords": [
-    "non-Markovian quantum control",
-    "HEOM",
-    "CPTP quantum channels",
-    "multi-target gate synthesis",
-    "two-qubit gates",
-    "reproducibility"
+    "reproducibility",
+    "scientific-computing"
   ],
   "creators": [
     {

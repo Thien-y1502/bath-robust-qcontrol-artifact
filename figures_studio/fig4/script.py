@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "_SHARED_Q1_STUDIO_V2"))
-from q1_figure_kit import OI, apply_style, style_axes, ortho_callout, export_figure
+from q1_figure_kit import OI, apply_style, style_axes, ortho_callout, place_top_legend, export_figure
 
 DIR = Path(__file__).resolve().parent
 ROOT = DIR.parents[1]
@@ -33,7 +33,7 @@ def main():
     t_train_1s = prep["surrogate_train"]["CPTP-ME"]["train_s"]
     cptp_3seed_cum = df["cptp_cum_s"].values + 2.0 * t_train_1s
 
-    fig, (axL, axR) = plt.subplots(1, 2, figsize=(9.2, 3.95), constrained_layout=True)
+    fig, (axL, axR) = plt.subplots(1, 2, figsize=(9.4, 4.40), constrained_layout=True)
 
     # Panel (a)
     axL.plot(K, df["grape_cum_s"].values / 60.0, color=OI["orange"], lw=1.9, ls="-", label="HEOM-GRAPE (direct)", zorder=2)
@@ -70,7 +70,6 @@ def main():
     axL.set_ylabel("Cumulative CPU time (min)")
     axL.set_title(r"(a) Cumulative CPU Runtime vs. $K$", loc="left")
     style_axes(axL, grid="major")
-    axL.legend(loc="upper left", fontsize=9.0)
 
     # Panel (b)
     x_idx = np.arange(len(K))
@@ -100,9 +99,10 @@ def main():
     axR.spines["top"].set_visible(False)
     axR2.spines["top"].set_visible(False)
 
+    hL, lL = axL.get_legend_handles_labels()
     h1, l1 = axR.get_legend_handles_labels()
     h2, l2 = axR2.get_legend_handles_labels()
-    axR.legend(h1 + h2, l1 + l2, loc="upper right", fontsize=9.0)
+    place_top_legend(fig, hL + h1 + h2, lL + l1 + l2, ncol=5, y=0.83, top_margin=0.78, fontsize=9.0)
 
     export_figure(fig, DIR, "fig4", overleaf_pdf=OV_PDF, source_csvs=[DATA],
                   preset="springer_snjnl", dpi=600, notes="Measured fixed-CPU wall-clock amortization")

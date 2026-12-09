@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "_SHARED_Q1_STUDIO_V2"))
-from q1_figure_kit import OI, apply_style, style_axes, ortho_callout, export_figure
+from q1_figure_kit import OI, apply_style, style_axes, ortho_callout, place_top_legend, export_figure
 
 DIR = Path(__file__).resolve().parent
 ROOT = DIR.parents[1]
@@ -23,7 +23,7 @@ def build_data():
 def main():
     apply_style(preset="springer_snjnl", base_font=10.2, title_font=10.8, tick_font=9.5, legend_font=9.0)
     summ, wall = build_data()
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8.8, 3.95), constrained_layout=True)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.0, 4.40), constrained_layout=True)
 
     # Panel (a): CZ and CNOT depth-6 correlated HEOM fidelity
     gates = ["CZ", "CNOT"]
@@ -55,7 +55,6 @@ def main():
     ax1.set_ylabel(r"Depth-6 correlated HEOM fidelity $F$")
     ax1.set_title("(a) 2-Qubit Entangling Gates (20 Baths)", loc="left")
     style_axes(ax1, grid="major")
-    ax1.legend(loc="upper left", ncol=2, fontsize=8.8, columnspacing=0.6, handletextpad=0.3)
 
     ortho_callout(
         ax1,
@@ -102,7 +101,7 @@ def main():
     ax2.set_ylabel("Cumulative GPU wall-clock time (s)")
     ax2.set_title("(b) 2-Qubit CUDA Wall-Clock Amortization", loc="left")
     style_axes(ax2, grid="major")
-    ax2.legend(loc="upper left", fontsize=9.0)
+    place_top_legend(fig, ncol=4, y=0.83, top_margin=0.78, fontsize=9.0, columnspacing=0.8, handletextpad=0.3)
 
     export_figure(fig, DIR, "fig7", overleaf_pdf=OV_PDF,
                   source_csvs=[DIR / "plot_data.csv"], preset="springer_snjnl", dpi=600,
