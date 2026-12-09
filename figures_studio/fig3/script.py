@@ -4,10 +4,11 @@ import sys
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+from matplotlib.gridspec import GridSpec
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "_SHARED_Q1_STUDIO_V2"))
-from q1_figure_kit import OI, apply_style, style_axes, place_top_legend, export_figure
+from q1_figure_kit import OI, apply_style, style_axes, place_panel_top_legend, export_figure
 
 DIR = Path(__file__).resolve().parent
 ROOT = DIR.parents[1]
@@ -17,12 +18,12 @@ OV_PDF = ROOT / "overleaf_package" / "fig3.pdf"
 GATE_ORDER = ["X", "Y", "H", "SX", "SY", "S", "T", "Rx_pi3", "Rx_2pi3", "Ry_pi3", "Ry_2pi3", "U_tilt"]
 GATE_LABELS = [
     r"$X$", r"$Y$", r"$H$", r"$\sqrt{X}$", r"$\sqrt{Y}$", r"$S$",
-    r"$T$", r"$R_x(\frac{\pi}{3})$", r"$R_x(\frac{2\pi}{3})$",
-    r"$R_y(\frac{\pi}{3})$", r"$R_y(\frac{2\pi}{3})$", r"$R_{xy}$"
+    r"$T$", r"$R_x(\pi/3)$", r"$R_x(2\pi/3)$",
+    r"$R_y(\pi/3)$", r"$R_y(2\pi/3)$", r"$R_{xy}$"
 ]
 
 def main():
-    apply_style(preset="springer_snjnl", base_font=10.2, title_font=10.8, tick_font=9.4, legend_font=9.0)
+    apply_style(preset="springer_snjnl", base_font=9.8, title_font=10.3, tick_font=9.0, legend_font=8.6)
     df = pd.read_csv(DATA)
     piv = df.pivot(index="gate", columns="method", values="mean_F").loc[GATE_ORDER]
     piv_sd = df.pivot(index="gate", columns="method", values="mean_F_sd").loc[GATE_ORDER]
@@ -30,7 +31,11 @@ def main():
     piv_gap = df.pivot(index="gate", columns="method", values="mean_abs_gap").loc[GATE_ORDER]
 
     x = np.arange(len(GATE_ORDER))
-    fig, (axL, axR) = plt.subplots(1, 2, figsize=(9.4, 4.40), gridspec_kw={"width_ratios": [1.18, 1.0]}, constrained_layout=True)
+    fig = plt.figure(figsize=(6.75, 6.65))
+    gs = GridSpec(2, 1, figure=fig, hspace=0.84)
+    axL = fig.add_subplot(gs[0, 0])
+    axR = fig.add_subplot(gs[1, 0])
+    fig.subplots_adjust(left=0.11, right=0.89, top=0.87, bottom=0.11)
 
     styles = [
         ("CPTP-ME-robust", OI["blue"], "o", "-", 2.0, 5.5, "CPTP-ME-robust (3 seeds)"),
@@ -51,11 +56,12 @@ def main():
                 color=OI["purple"], edgecolor=OI["black"], lw=0.6, zorder=5, label=r"HEOM-GRAPE ($X,Y,H,T$)")
 
     axL.set_xticks(x)
-    axL.set_xticklabels(GATE_LABELS, rotation=24, ha="right")
+    axL.set_xticklabels(GATE_LABELS, rotation=26, ha="right")
     axL.set_ylim(0.745, 0.945)
-    axL.set_ylabel(r"Depth-6 HEOM mean fidelity $F$")
-    axL.set_title("(a) Multi-Target Synthesis (Depth-6 HEOM)", loc="left")
+    axL.set_ylabel(r"Depth-6 HEOM mean $F$")
     style_axes(axL, grid="major")
+    place_panel_top_legend(axL, ncol=3, fontsize=8.5, pad=6.0, title_above=True)
+    axL.set_title("(a) Multi-Target Synthesis (Depth-6 HEOM)", loc="left", pad=46)
 
     w = 0.36
     axR.bar(x - w / 2, piv_np["GRU-robust"].values, width=w, color=OI["orange"], alpha=0.86, edgecolor="white",
@@ -70,23 +76,19 @@ def main():
               label=r"CPTP-ME mean $|G|$ (right)", zorder=4)
 
     axR.set_xticks(x)
-    axR.set_xticklabels(GATE_LABELS, rotation=24, ha="right")
+    axR.set_xticklabels(GATE_LABELS, rotation=26, ha="right")
     axR.set_ylim(0, 62)
     axR2.set_ylim(0, 0.145)
     axR.set_ylabel(r"Nonphysical $\widehat{F}>1$ (%)", color=OI["orange"])
     axR2.set_ylabel(r"Mean $|G| = |\widehat{F}-F|$", color=OI["blue"])
-    axR.set_title("(b) Hallucination Rate & Gap (12 Gates)", loc="left")
     axR.grid(True, axis="y", ls=":", lw=0.65, alpha=0.45)
     axR.spines["top"].set_visible(False)
     axR2.spines["top"].set_visible(False)
 
-    hL, lL = axL.get_legend_handles_labels()
     h1, l1 = axR.get_legend_handles_labels()
     h2, l2 = axR2.get_legend_handles_labels()
-    place_top_legend(
-        fig, hL + h1 + h2, lL + l1 + l2, ncol=5, y=0.83, top_margin=0.78,
-        fontsize=9.0, columnspacing=0.85, handletextpad=0.3,
-    )
+    place_panel_top_legend(axR, handles=h1 + h2, labels=l1 + l2, ncol=2, fontsize=8.5, pad=6.0, title_above=True)
+    axR.set_title("(b) Hallucination Rate & Gap (12 Gates)", loc="left", pad=48)
 
     export_figure(fig, DIR, "fig3", overleaf_pdf=OV_PDF, source_csvs=[DATA],
                   preset="springer_snjnl", dpi=600, notes="Multi-target fidelity and hallucination across 12 gates")

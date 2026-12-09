@@ -1,8 +1,8 @@
-# Physically Consistent Quantum Memory Surrogates for Bath-Robust Multi-Target Gate Control
+# Bath-Robust Non-Markovian Quantum Control via Surrogate Channel Embeddings
 
 **Public Reproducibility Code, Benchmark Data, and Publication Figure Artifact (`v1.0.0`)**
 
-Reproducibility code, 1-qubit multi-target (K=12) depth-6 HEOM verification and CPU wall-clock timings, 2-qubit CZ/CNOT correlated Drude-Lorentz GPU confirmation, and V2 vector figures.
+Reproducibility code, benchmark data, and vector figures for bath-robust non-Markovian quantum control via CPTP surrogate channel embeddings.
 
 ## Repository Structure
 

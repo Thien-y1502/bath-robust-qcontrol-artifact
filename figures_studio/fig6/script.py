@@ -20,9 +20,9 @@ def plot_step(ax, sub, col_name, color, ls, lw, label):
     ax.step(t, y, where="post", color=color, ls=ls, lw=lw, label=label, zorder=3)
 
 def main():
-    apply_style(preset="springer_snjnl", base_font=10.2, title_font=10.6, tick_font=9.4, legend_font=9.0)
+    apply_style(preset="springer_snjnl", base_font=9.8, title_font=10.3, tick_font=9.0, legend_font=8.6)
     df = pd.read_csv(DATA)
-    fig, axes = plt.subplots(2, 2, figsize=(8.8, 4.85), sharex=True, sharey=True, constrained_layout=True)
+    fig, axes = plt.subplots(2, 2, figsize=(6.35, 5.15), sharex=True, sharey=True, constrained_layout=True)
 
     specs = [
         (axes[0, 0], "X", r"(a) Pauli $X$ gate: $u_x(t)$ vs. $u_y(t)$", ["CPTP-ME-robust", "HEOM-GRAPE-robust", "Closed-system"]),
@@ -62,7 +62,7 @@ def main():
             handles_by_label.setdefault(li, hi)
     place_top_legend(
         fig, list(handles_by_label.values()), list(handles_by_label.keys()),
-        ncol=6, y=0.88, top_margin=0.84, fontsize=9.0, columnspacing=0.8, handletextpad=0.35,
+        ncol=3, y=0.88, top_margin=0.82, fontsize=8.8, columnspacing=1.0, handletextpad=0.35,
     )
 
     axes[1, 0].set_xlabel(r"Time $t$ ($8$ segments, $\delta=0.5$)")
