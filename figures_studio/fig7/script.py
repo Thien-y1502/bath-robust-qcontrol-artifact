@@ -83,9 +83,9 @@ def main():
     add_clean_lateral_callout(
         ax2,
         xy=(2.0, float(wall.loc[1, "cptp_cum_s"])),
-        xytext=(1.52, 545.0),
+        xytext=(1.96, 502.0),
         text=r"$K=2$: $423.9\,$s vs. $866.3\,$s ($2.04{\times}$)",
-        color=OI["blue"], side="left", ha="center", va="center", shrinkB=6.0, fontsize=8.5, bold=False,
+        color=OI["blue"], side="left", ha="right", va="center", shrinkB=6.0, fontsize=8.5, bold=False,
     )
 
     ax2.set_xticks([1, 2])
