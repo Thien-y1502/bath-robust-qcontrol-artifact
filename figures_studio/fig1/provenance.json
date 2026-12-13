@@ -1,22 +1,22 @@
 {
   "stem": "fig1",
-  "renderer": "LaTeX_TikZ_Standalone_Tectonic_0.17.0",
-  "style_version": "V2_LaTeX_Serif_Ortho",
-  "generated_utc": "2026-12-08T20:50:47.851472+00:00",
-  "dpi_png": 600,
-  "source_tex": "fig1.tikz.tex",
+  "renderer": "Matplotlib_3.12_STIX_Vector",
+  "style_version": "V6_SpringerNative_5.19x5.95in_PageSafe",
+  "generated_utc": "2026-12-13T16:09:09.818977+00:00",
+  "dpi_png": 300,
   "outputs": {
     "pdf": {
       "file": "fig1.pdf",
-      "sha256": "4e02f6ee05431fc8dbcaf4e395521e4caf666f758486516b930add57eb12e9f6"
-    },
-    "png": {
-      "file": "fig1.png",
-      "sha256": "5773f2fdadda780c91ceb5388b0de20b5deb1a233c766fc39e133245a65a13ed"
+      "sha256": "e20cc69d8e9c814929ca0f2498d9bee76ad54e54a081d8de0c2d659b39b37fb5"
     },
     "svg": {
       "file": "fig1.svg",
-      "sha256": "71f75e533d5359104c2261ae34a21176a9715f8e908cd3e9dfb7a6ecb4d92811"
+      "sha256": "fea1d610110b390cdf281389239c755ac6db8e59df87c824f48f3351ae97cb5e"
+    },
+    "png": {
+      "file": "fig1.png",
+      "sha256": "682ab30ca7a05adad84b1ef87007bb5783d57380e55aa4df84eacbf44fdaa2b9"
     }
-  }
+  },
+  "notes": "V6 Compact Springer-page-safe (5.19x5.95 in) graphic-rich redesign: PrMed=8.48pt, Pr25>=7.0pt, zero caption/page-number overlap."
 }

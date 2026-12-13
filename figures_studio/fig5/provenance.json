@@ -2,20 +2,20 @@
   "stem": "fig5",
   "preset": "springer_snjnl",
   "style_version": "V2_LaTeX_Serif_Ortho",
-  "generated_utc": "2026-12-09T05:38:08.169271+00:00",
+  "generated_utc": "2026-12-13T14:24:48.452369+00:00",
   "dpi_png": 600,
   "outputs": {
     "pdf": {
       "file": "fig5.pdf",
-      "sha256": "b00e705e91b0e628aa4d11b4fbc360fd439e493b2480c8ef50c36ece2e8c57d1"
+      "sha256": "ad8756918903dcbb8b8826225b121b62fd22f3553951c8ce1b1e859e56d9603a"
     },
     "svg": {
       "file": "fig5.svg",
-      "sha256": "7521d63b138c184ca8a9551dfd1ce4ec48036124716cd75e3069d8976ff202a7"
+      "sha256": "13384dd7fb88bb9f05dc3ca87b346085feafa9406c7b1861dad95d06ae7ecc3f"
     },
     "png": {
       "file": "fig5.png",
-      "sha256": "c10a6aaae32601b5a15ddafd154107993452cbc7607bcd7c813178e7997b24f0"
+      "sha256": "c1d47bb8fcd7ebbacbe5f08c835e0b845d9bcc9674d6581d6f56c90a957469ba"
     }
   },
   "source_csvs": [
@@ -24,5 +24,5 @@
       "sha256": "e975ef25f666adf27566f8b3c4ccb7e72a7683f8a33a5e6c43b464fe219f5563"
     }
   ],
-  "notes": "Bath-parameter robustness landscape"
+  "notes": "V4 Typography-upgraded bath-parameter robustness landscape (PrMed >= 8.5 pt)."
 }

@@ -2,20 +2,20 @@
   "stem": "fig7",
   "preset": "springer_snjnl",
   "style_version": "V2_LaTeX_Serif_Ortho",
-  "generated_utc": "2026-12-09T06:17:25.860246+00:00",
+  "generated_utc": "2026-12-13T09:42:17.849743+00:00",
   "dpi_png": 600,
   "outputs": {
     "pdf": {
       "file": "fig7.pdf",
-      "sha256": "3375cb27fc797294697395ea64f807de4b11a114c63508ff98cb1c4af300bc23"
+      "sha256": "88be419f954df6accbbdf7231e14532a7265cbae20843167794b1ae705cd1b5a"
     },
     "svg": {
       "file": "fig7.svg",
-      "sha256": "cf9bb0a1817d3b69ec9d277cc9a58332370ba7b216a491b28cf203cfc5a6ca08"
+      "sha256": "c7e4df2dad1fced5c6c7ed234262017a48eba7ac9c03d682be5f84f9680e20c1"
     },
     "png": {
       "file": "fig7.png",
-      "sha256": "3922aeff69edd78f0305523a9bc469b00863e30322d04a10347ad5d8e71fde64"
+      "sha256": "da63ee74d171be70a02368a21d266d694384bc7b8462cdc9669fc3cb1407c2d0"
     }
   },
   "source_csvs": [
@@ -24,5 +24,5 @@
       "sha256": "8a738b85a49d4a60c1d7129517c31121561b037f70ddf737012cdc5d59b0e386"
     }
   ],
-  "notes": "Two-qubit CZ and CNOT depth-6 HEOM verification and CUDA wall-clock amortization"
+  "notes": "V5 Typography-upgraded two-qubit CZ/CNOT HEOM verification & CUDA amortization (PrMed >= 8.4 pt; aligned titles; zero callout-curve touch)."
 }

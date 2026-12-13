@@ -48,7 +48,8 @@ def main():
         y = piv[meth].values
         axL.plot(x, y, color=col, marker=mk, ls=ls, lw=lw, ms=ms, label=lbl, zorder=3)
         if meth == "CPTP-ME-robust":
-            sd = piv_sd[meth].fillna(0.0).values
+            assert piv_sd[meth].notna().all(), f"Missing SD values for {meth}"
+            sd = piv_sd[meth].to_numpy()
             axL.fill_between(x, y - sd, y + sd, color=col, alpha=0.14, zorder=1)
 
     g_mask = piv["HEOM-GRAPE-robust"].notna().values
