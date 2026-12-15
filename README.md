@@ -4,6 +4,17 @@
 
 Reproducibility code, benchmark data, and vector figures for bath-robust non-Markovian quantum control via CPTP surrogate channel embeddings.
 
+## Quick CPU Start (scikit-learn / NumPy / SciPy — No PyTorch Required)
+
+All original PyTorch CPTP-ME / GRU training scripts (`experiments/`, `reproducibility/`) and archived depth-6 HEOM verification outputs remain intact for full provenance. For fast (< 12 s) CPU-only verification without installing PyTorch, run the `scikit-learn` + QR-Stiefel Kraus CPTP companion pipeline directly on the archived depth-6 HEOM trajectories (`reproducibility/frozen_x_gate/data.npz`):
+
+```bash
+pip install -r requirements_cpu.txt
+python run_sklearn_repro.py
+```
+
+This verifies `0.0%` CPTP/positivity/fidelity-`[0,1]` violations under live L-BFGS-B pulse optimization (versus unconstrained `MLPRegressor` and `Ridge` Bloch predictors), audits all archived `K=12` multi-target, wall-clock amortization (`4.94x`), and two-qubit CSV tables, and saves summary plots to `outputs_cpu/cptp_sklearn_repro.{pdf,png}`.
+
 ## Repository Structure
 
 - `experiments/` — Executable simulation, statistical analysis, and verification scripts along with exact CSV/JSON result tables.

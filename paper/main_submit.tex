@@ -1,0 +1,621 @@
+\documentclass[pdflatex]{sn-jnl}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsfonts,amsthm,mathrsfs,mathtools,bm}
+\usepackage{graphicx,booktabs,multirow,array}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage[numbers,sort&compress]{natbib}
+\hypersetup{hypertexnames=false}
+
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\cH}{\mathcal{H}}
+\newcommand{\cE}{\mathcal{E}}
+\newcommand{\cL}{\mathcal{L}}
+\newcommand{\cC}{\mathcal{C}}
+\newcommand{\cK}{\mathcal{K}}
+\newcommand{\cptp}{CPTP-M{}E}
+\newcommand{\ket}[1]{\lvert #1\rangle}
+\newcommand{\bra}[1]{\langle #1\rvert}
+\newcommand{\op}[1]{\lvert #1\rangle\!\langle #1\rvert}
+
+\theoremstyle{thmstyleone}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{thmstyletwo}
+\newtheorem{remark}{Remark}
+\theoremstyle{thmstylethree}
+\newtheorem{definition}{Definition}
+\raggedbottom
+
+\makeatletter
+\renewcommand{\@@coraddress}[2][]{%
+\g@addto@macro\auaddress{%
+     \stepcounter{affn}%
+     \xdef\@currentlabel{\theaffn}%
+     \jmkLabel{\theaffn}%
+     {\textsuperscript{#1*}\ #2.\par} }%
+}
+\renewcommand{\@@address}[2][]{%
+\g@addto@macro\auaddress{%
+     \stepcounter{affn}%
+     \xdef\@currentlabel{\theaffn}%
+     \jmkLabel{\theaffn}%
+     {\textsuperscript{#1}\ #2.\par} }%
+}
+\def\email#1{\global\advance\emailcnt by 1\relax%
+\if@corauemail%
+   \ifx\corrauthemail\@empty\else\g@addto@macro\corrauthemail{;\ }\fi%
+   \g@addto@macro\corrauthemail{\setcounter{footnote}{0}\textcolor{blue}{#1}}%
+\else%
+   \ifx\authemail\@empty\else\g@addto@macro\authemail{;\ }\fi%
+   \g@addto@macro\authemail{\setcounter{footnote}{0}\textcolor{blue}{#1}}%
+\fi}
+\makeatother
+
+\begin{document}
+
+\title[Physically Consistent Quantum Memory Surrogates]{Physically Consistent Quantum Memory Surrogates for Bath-Robust Multi-Target Gate Control}
+
+\author*[1]{\fnm{Nguyen Minh} \sur{Tuan}}\email{minhtuan@ptit.edu.vn}
+\author[1]{\fnm{Bui Phi} \sur{Hung}}\email{n23dcat028@student.ptithcm.edu.vn}
+
+\affil*[1]{\orgdiv{Quantum Intelligence Algorithms Laboratory, Department of Information Security, Faculty of Information Technology},
+\orgname{Posts and Telecommunications Institute of Technology},
+\orgaddress{\city{Ho Chi Minh City}, \postcode{70000}, \country{Viet Nam}}}
+
+\abstract{\unboldmath Bath-robust non-Markovian gate synthesis seeks one bounded pulse effective across uncertain reservoir parameters. Differentiating hierarchical equations of motion (HEOM) resolves structured memory yet repeats per target gate, whereas unconstrained recurrent surrogates violate positivity under gradient search. A control-conditioned, completely positive and trace-preserving (CPTP) memory-embedding surrogate (\cptp{}) for driven single- and two-qubit Drude--Lorentz systems trains once on HEOM trajectories and compiles zero-shot under lower-tail conditional value-at-risk. Across two 25-point held-out single-qubit bath sets under depth-six HEOM, \cptp{} achieves $0.9217$ and $0.9290$ mean $X$-gate fidelity, matching HEOM-GRAPE ($0.9223$, $0.9290$). The surrogate cuts infidelity by $34.8\%$ over unconstrained gated recurrent units (GRU; $20/75$ $X$-gate checks and up to $46.7\%$ across twelve gates exceed unity) and by $34.7\%$ over higher-budget CMA-ES. Across $K=12$ single-qubit targets ($900$ evaluations), \cptp{} stays within $[0,1]$, attains $0.9159$--$0.9227$ fidelity, and reaches $4.94\times$ CPU speedup ($3.94\times$ with three seeds). Extended to correlated two-qubit gates ($d_S=4, d_M=2, D=8$) under $3{,}360$-dimensional depth-six HEOM, \cptp{}-2Q enforces $\sqrt{3}$ Bloch containment with $0\%$ hallucinations (vs.\ $3.33\%$ on $\mathrm{CZ}$ for GRU-2Q). The two-qubit surrogate achieves $0.8584 \pm 0.0101$ on $\mathrm{CZ}$ (vs.\ $0.8525$ HEOM-GRAPE-2Q) and $0.8558 \pm 0.0213$ on $\mathrm{CNOT}$ (vs.\ $0.8633$), yielding $2.04\times$ cumulative GPU speedup at $K=2$.}
+
+\keywords{non-Markovian quantum control, hierarchical equations of motion, completely positive quantum channels, quantum memory embedding, multi-target amortization, robust optimization}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+High-precision quantum gates in solid-state and atomic processors operate alongside structured bosonic environments whose spectral parameters drift across cooldowns, fabrication runs, and local dielectric fluctuations \cite{ChenChen2025,Jauch2026}. When bath correlation times remain comparable to or longer than the gate duration, environmental memory retains earlier control history and renders fixed Markovian dissipators inaccurate \cite{Breuer2016,Rivas2014,Pollock2018}. Compiling a single bounded pulse that maintains high average gate fidelity across an uncertain bath-parameter box $\Theta$ therefore requires resolving non-Markovian memory effects while avoiding fragile tuning to one nominal reservoir point. As illustrated in Figure~\ref{fig:hero}, the proposed pipeline couples a driven spin-boson system under Drude--Lorentz uncertainty to a control-conditioned completely positive and trace-preserving (CPTP) memory surrogate. This structure enables zero-shot pulse synthesis across multiple target unitaries before independent depth-six hierarchical equations of motion (HEOM) verification.
+
+\begin{figure*}[ht!]
+\centering
+\includegraphics[width=\textwidth]{fig1.pdf}
+\caption{Process flow and depth-six HEOM verification for bath-robust non-Markovian quantum control. Panel~(a) plots normalized Drude--Lorentz bath correlation decay $\mathrm{Re}\,C_\theta(\tau)/C_\theta(0)$ over the uncertainty box $\Theta=[0.01,0.05]\times[1,4]$, showing environmental memory persisting beyond control segment duration $\delta=0.5$. Panel~(b) summarizes the three-step \cptp{} pipeline mapping normalized segment features $\mathbf{x}_s=(\theta,\mathbf{u}_s/u_{\max})$ into phase-normalized QR-isometric Kraus operators $K_{s,k,a}$, propagating the exact CPTP memory-lag mixture $\Sigma_{t+1}=\sum_{k\in\mathcal{I}_t}\widetilde{w}_{t,k}\Phi_{s,k}(\Sigma_{t-k})$ with guaranteed $0\le\widehat{F}\le 1$ (Proposition~\ref{prop:cptp} and Corollary~\ref{cor:fidelity}), and optimizing worst-case $\mathrm{CVaR}_{0.25}$ pulses across $\Theta_{16}$ for zero-shot multi-target synthesis ($K=12$ single-qubit and two-qubit $\mathrm{CZ}$/$\mathrm{CNOT}$ gates). Panel~(c) contrasts depth-six HEOM $X$-gate fidelity (Table~\ref{tab:x_gate}) and unphysical $\widehat{F}>1$ violation rates (Table~\ref{tab:gap}), confirming $0.0\%$ violations and $4.94\times$ CPU / $2.04\times$ GPU amortization against direct HEOM-GRAPE.}\label{fig:hero}
+\end{figure*}
+
+Three coupled obstructions limit practical robust pulse compilation in non-Markovian baths. First, direct gradient-based optimal control through HEOM (HEOM-GRAPE) resolves structured bath memory accurately \cite{Tanimura2020,Mangaud2018}. However, integrating the coupled hierarchy of auxiliary density operators (ADOs) across a bath ensemble must restart from scratch for every new target unitary $U_g$. Second, unconstrained neural surrogates such as gated recurrent units (GRUs) or long short-term memory (LSTM) networks trained on Bloch trajectories achieve low random-pulse state errors while violating quantum-channel positivity \cite{Zhong2026,ChenYou2025}. Under gradient-based pulse search, the optimizer exploits those unphysical directions, pushing Bloch vectors outside the unit ball and predicted gate scores above unity while true HEOM fidelity drops. Third, single-gate runtime comparisons against direct HEOM gradients often show little wall-clock savings once dataset generation and training are counted. Genuine runtime amortization emerges only when a single target-independent channel surrogate compiles an entire library of target unitaries.
+
+Physics-structured neural parameterizations address this structural gap across both nonlinear differential systems and open quantum dynamics \cite{Cao2026,Biswas2026,Xie2026}. In nonlinear mathematical physics, embedding bilinear or normalized functional structures into neural layers preserves algebraic invariants that unconstrained networks violate outside the training domain \cite{Tuan2025ZAMP,Tuan2025IJTP,Tuan2024PDEAM}. For open quantum systems, the surrogate acts as a reduced map on an enlarged system--memory Hilbert space using QR-parameterized Kraus operators and bath-conditioned density initialization. That architecture enforces linearity, complete positivity, and trace preservation directly rather than by soft penalty. Because the learned propagator captures the bath- and control-conditioned quantum channel independently of any target unitary, the fixed surrogate reuses directly. One model compiles robust pulses across Pauli, Clifford, non-Clifford, and composite multi-axis rotations without additional HEOM training runs.
+
+This study makes four main contributions. First, Section~\ref{sec:theory} establishes a physics-consistent memory-channel construction. Proposition~\ref{prop:cptp} and Corollary~\ref{cor:fidelity} prove exact linearity, complete positivity, trace preservation, and admissible gate-fidelity bounds $0 \le \widehat{F}_{\mathrm{avg}} \le 1$ for the lagged finite-memory surrogate, while Lemma~\ref{lem:trace} and Proposition~\ref{prop:tomo_bound} derive four-input tomographic trace-distance and lower-tail verification bounds. Second, Section~\ref{sec:results} quantifies the surrogate-versus-HEOM hallucination gap. An unconstrained GRU predictor achieves low random-pulse error yet generates nonphysical scores $\widehat{F} > 1$ on $20$ of $75$ optimized $X$-gate evaluations (up to $1.0324$) and $2.7\%$--$46.7\%$ across twelve target gates. By contrast, \cptp{} satisfies $0 \le \widehat{F} \le 1$ and reduces $X$-gate infidelity by $34.8\%$ relative to GRU. Third, Section~\ref{sec:results} demonstrates zero-shot multi-target gate amortization by reusing one trained 880-trajectory \cptp{} surrogate across $K=12$ distinct single-qubit targets. These include composite Hadamard, $S$, and non-Clifford $T$ gates requiring two-axis synthesis against longitudinal $\sigma_z$ dephasing, verified via $3{,}400$ independent depth-six HEOM evaluations. Fourth, Section~\ref{sec:results} reports measured wall-clock and two-qubit entangling amortization. Pinned single-thread CPU timings across $K=12$ single-qubit targets reach $4.94\times$ cumulative speedup ($3.94\times$ with three seeds). Graphics-processor runs confirm two-qubit $\mathrm{CZ}$ and $\mathrm{CNOT}$ gates ($d_S=4, d_M=2, D=8$) against $3{,}360$-dimensional depth-six correlated Drude--Lorentz HEOM ($1.26\times$ speedup at $K=1$ and $2.04\times$ at $K=2$), while documenting where direct HEOM-GRAPE-2Q exceeds \cptp{}-2Q on $\mathrm{CNOT}$.
+
+\section{Related Work and Positioning}\label{sec:related}
+
+\subsection{Non-Markovian dynamics, process tensors, and direct HEOM control}
+
+Structured bosonic environments can be simulated via hierarchical equations of motion \cite{Tanimura2020,Tanimura1989,Lambert2023}, process-tensor matrix-product operators \cite{Pollock2018,Ortega2024,Butler2024}, or extended Markovian embeddings \cite{Xu2026,Luchnikov2024,Luchnikov2026}. Optimal control directly through HEOM was introduced by Mangaud and collaborators \cite{Mangaud2018}. Process-tensor and reduced-order formulations extended gradient propagation across multitime bath correlations \cite{Ortega2024,Butler2024}. Complementary advances accelerate large-scale HEOM integration in atomic-orbital bases and infer bath spectral densities or molecular-dynamics couplings \cite{ZhangTanimura2026,Park2025,Peleteiro2026}. Those investigations address trajectory accuracy or bath identification. Compiling each new target unitary via direct HEOM-GRAPE still propagates and differentiates the full auxiliary hierarchy across all sampled bath points.
+
+\subsection{Learned quantum propagators and physical admissibility}
+
+Machine-learning propagators for open quantum systems include Markovian Lindblad inference from experimental data \cite{Wallace2025} and physics-informed neural networks for master equations and non-Markovian evolution \cite{Cao2026,Biswas2026}. Other lines explore data-informed quantum--classical representations \cite{Xie2026}, neural spectrum predictors \cite{ZhangChen2025}, and transformer feedback architectures \cite{Vaidhyanathan2026}. In pulse synthesis, recurrent and neural surrogates have been differentiated directly to design open-system gates and collective spin controls \cite{Zhong2026,ChenYou2025,Kuzmanovic2026}. Related work on physics-structured bilinear and softmax neural models shows that embedding exact algebraic structure improves invariant preservation in nonlinear differential solvers \cite{Tuan2025ZAMP,Tuan2025IJTP,Tuan2024PDEAM}. Unconstrained recurrent Bloch predictors, by contrast, lack structural enforcement of complete positivity and trace preservation \cite{Choi1975}. Optimizers can therefore exploit nonphysical states where algebraic gate-fidelity formulas \cite{Horodecki1999,Nielsen2002} exceed unity.
+
+\subsection{Ensemble robustness and multi-target amortization}
+
+Control under parameter uncertainty has been addressed via inhomogeneous ensemble sampling \cite{Chen2014}, risk-sensitive GRAPE \cite{GeWu2021}, lower-tail conditional value-at-risk ($\mathrm{CVaR}$) optimization \cite{Rockafellar2000,Khaneja2005}, and meta-learned robust control \cite{Jauch2026} within physical gate-time limits \cite{Hsiao2026}. Prior studies either differentiate physical solvers per target or fit target-specific neural policies. The present work instead evaluates one fixed CPTP memory channel amortized across twelve target gates under identical lower-tail bath grids. As summarized in Table~\ref{tab:prior}, representative prior approaches differ in memory representation, channel guarantees, uncertainty handling, and multi-target reuse. That positioning does not imply head-to-head experimental benchmarks against methods evaluated in separate settings.
+
+\begin{table}[ht!]
+\caption{Closest-work positioning matrix contrasting dynamical memory representations, channel validity, bath-uncertainty handling, and multi-target amortization across non-Markovian control literature.}\label{tab:prior}
+\centering\footnotesize\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{p{2.05cm}p{2.15cm}p{2.0cm}p{2.05cm}p{2.15cm}}
+\toprule
+Study & Memory model & Channel validity & Bath uncertainty & Multi-target reuse \\
+\midrule
+Mangaud et al. \cite{Mangaud2018} & Direct HEOM & Exact truncated hierarchy & Single nominal bath & Re-optimize per gate \\
+Ortega-Taberner et al. \cite{Ortega2024} & Process tensor MPO & Physical tensor & Not emphasized & Reusable environment tensor \\
+Zhong and Wang \cite{Zhong2026} & Unconstrained LSTM & Unenforced & Single or fixed sweep & Not amortized across gates \\
+Biswas and Paspalakis \cite{Biswas2026} & Physics-informed NN & Soft residual loss & Fixed parameters & Trajectory inversion \\
+Ge and Wu \cite{GeWu2021} & Direct solver GRAPE & Exact closed / Markovian & Risk-sensitive ensemble & Re-optimize per gate \\
+Present study & \cptp{} Kraus buffer & Exact CPTP by QR + trace & 16-point $\mathrm{CVaR}_{0.25}$ & Zero-shot across 12 gates \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Microscopic Open-System Model and Multi-Target Task}\label{sec:physics}
+
+\subsection{Driven spin-boson Hamiltonian and Drude--Lorentz bath}
+
+A controlled qubit occupies Hilbert space $\cH_S\cong\mathbb{C}^2$ coupled to a bosonic bath on $\cH_B$ ($\hbar=1$):
+\begin{equation}\label{eq:hamiltonian}
+H_{SB}^{\mathrm{tot}}(t)=H_S(t)\otimes I_B+I_S\otimes H_B+Q\otimes B,\;\;
+H_S(t)=u_x(t)\sigma_x+u_y(t)\sigma_y,\;\; Q=\sigma_z.
+\end{equation}
+Because transverse controls $\sigma_x$ and $\sigma_y$ do not commute with the longitudinal bath coupling $Q=\sigma_z$, environmental dissipation depends nontrivially on the full pulse trajectory. The bath spectral density takes the Drude--Lorentz form
+\begin{equation}\label{eq:spectral}
+J_{\lambda,\gamma}(\omega)=\frac{2\lambda\gamma\omega}{\omega^2+\gamma^2},\qquad \omega\ge 0,
+\end{equation}
+with coupling strength $\lambda>0$, cutoff frequency $\gamma>0$, and fixed inverse temperature $\beta=0.5$. Substituting Equation~\eqref{eq:spectral} into the thermal Gaussian fluctuation--dissipation integral yields the two-time bath correlation function
+\begin{equation}\label{eq:correlation}
+C_{\theta}(t)=\frac{1}{\pi}\int_0^\infty \dd\omega\, J_{\theta}(\omega)
+\left[\coth\!\left(\frac{\beta\omega}{2}\right)\cos(\omega t)-i\sin(\omega t)\right],\qquad \theta=(\lambda,\gamma).
+\end{equation}
+Increasing $\lambda$ strengthens system--bath dissipation, while decreasing $\gamma$ extends bath correlation times relative to the control segment width $\delta=0.5$.
+
+\subsection{Hierarchical equations of motion reference}
+
+For factorized initial state $\rho_{SB}(0)=\rho_0\otimes\rho_B^{\beta}$, expanding Equation~\eqref{eq:correlation} in $N_K=3$ Matsubara modes plus the Drude term ($\nu_0=\gamma$, $\nu_j=2\pi j/\beta$) gives
+\begin{equation}\label{eq:expansion}
+C_{\theta}(t)\approx\sum_{j=0}^{N_K}c_j(\theta,\beta)e^{-\nu_j t}+C_{\mathrm{tail}}(t),\qquad N_K=3,
+\end{equation}
+which generates the bosonic hierarchy over multi-indices $\mathbf{n}=(n_0,\ldots,n_{N_K})$:
+\begin{align}\label{eq:heom}
+\frac{\dd\rho_{\mathbf{n}}}{\dd t}={}&-\left(i\cL_S(t)+\sum_{j=0}^{N_K}n_j\nu_j\right)\rho_{\mathbf{n}}
+-i\left[Q,\sum_{j=0}^{N_K}\rho_{\mathbf{n}+\mathbf{e}_j}\right]\nonumber\\
+&-i\sum_{j=0}^{N_K}n_j\big(c_j Q\rho_{\mathbf{n}-\mathbf{e}_j}-c_j^*\rho_{\mathbf{n}-\mathbf{e}_j}Q\big)+\mathcal{T}_{\mathrm{tail}}(\rho_{\mathbf{n}}),
+\end{align}
+where $\cL_S(t)X=[H_S(t),X]$, $\mathbf{e}_j$ is the $j$-th unit multi-index, $\mathcal{T}_{\mathrm{tail}}$ is the terminator superoperator, and $\rho_S(t)=\rho_{\mathbf{0}}(t)$ is the reduced qubit state. Reference training trajectories and $X$-gate evaluations use QuTiP's depth-six Drude--Lorentz HEOM solver \cite{Lambert2023,Johansson2013} (absolute tolerance $10^{-9}$, relative tolerance $10^{-7}$, $40$ intervals of $\Delta t=0.1$ over $T=4$). Multi-target verification and fixed-CPU preparation timing in Section~\ref{sec:results} use a pure-SciPy sparse depth-six implementation of Equations~\eqref{eq:expansion}--\eqref{eq:heom} (210 ADO blocks, matrix dimension 840). That solver agrees within $1.96\times 10^{-5}$ in gate fidelity against all $40$ QuTiP test pulses and $25$ Bath Set A evaluations. Direct HEOM-GRAPE differentiates depth-four generators (70 ADO blocks, dimension 280) via complex double-precision fourth-order Runge--Kutta updates before identical depth-six verification.
+
+\subsection{Bounded multi-target gate synthesis task}
+
+Control duration $T=4$ is partitioned into $N_s=8$ equal piecewise-constant segments of duration $\delta=0.5$. Unconstrained variables $z_{s,a}\in\mathbb{R}$ ($s\in\{0,\ldots,7\}$, $a\in\{x,y\}$) parameterize bounded transverse amplitudes via
+\begin{equation}\label{eq:controls}
+u_a(t)=u_{s,a}=u_{\max}\tanh(z_{s,a}),\quad t\in[s\delta,(s+1)\delta),\qquad u_{\max}=2.
+\end{equation}
+For any target unitary $U_g\in SU(2)/U(2)$ and terminal trace-preserving map $\cE_{\theta,\mathbf{u}}$ driven by Equation~\eqref{eq:controls}, Haar-averaged pure-state gate fidelity follows from four tomographic inputs via the entanglement fidelity identity \cite{Horodecki1999,Nielsen2002}:
+\begin{equation}\label{eq:fent}
+F_{\mathrm{avg}}(\cE,U_g)=\frac{2F_e(\cE,U_g)+1}{3},\qquad
+F_e(\cE,U_g)=\frac{1}{4}\sum_{i,j=0}^{1}\Tr\!\left[\big(U_g E_{ij}U_g^\dagger\big)^\dagger\cE(E_{ij})\right],
+\end{equation}
+where $E_{ij}=\ket{i}\bra{j}$. Bath uncertainty spans the compact rectangle $\Theta=[0.01,0.05]\times[1,4]$. Multi-target compilation optimizes Equation~\eqref{eq:fent} across $K=12$ distinct single-qubit gates $\{U_g\}_{g=1}^{12}$: Pauli ($X, Y$), Clifford ($\sqrt{X}, \sqrt{Y}, H, S$), non-Clifford ($T$), and parametric rotations ($R_x(\pi/3), R_x(2\pi/3), R_y(\pi/3), R_y(2\pi/3), R_{xy}(2\pi/3)$). Composite targets ($H, S, T$) must realize effective $\sigma_z$-axis rotations solely through transverse $(u_x, u_y)$ controls. The mapping in Table~\ref{tab:symbols} links all physical, surrogate, and timing symbols to their mathematical domains and sources.
+
+\begin{table}[ht!]
+\caption{Symbol-to-system mapping connecting microscopic spin-boson physics, CPTP memory surrogate operators, and multi-target wall-clock variables.}\label{tab:symbols}
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{p{2.0cm}p{2.5cm}p{3.6cm}p{2.8cm}}
+\toprule
+Symbol & Domain / Unit & Physical or mathematical role & Availability / source \\
+\midrule
+$H_{SB}^{\mathrm{tot}}, Q$ & Operator ($\hbar=1$); $Q=\sigma_z$ & Driven spin-boson Hamiltonian and coupling & Physical model (Equation~\eqref{eq:hamiltonian}) \\
+$u_{s,x}, u_{s,y}$ & $[-2, 2]$ (8 segments, $T=4$) & Piecewise-constant transverse control fields & Optimizer decision $\mathbf{u}=2\tanh\mathbf{z}$ \\
+$\theta=(\lambda,\gamma)$ & $[0.01,0.05]\times[1,4]$ & Drude--Lorentz coupling and cutoff ($\beta=0.5$) & Grid $\Theta_{16}$; held-out Sets A, B \\
+$\rho_{\mathbf{n}}(t)$ & $\mathbb{C}^{2\times 2}$ ($210$ ADOs, depth 6) & HEOM hierarchy; $\rho_S(t)=\rho_{\mathbf{0}}(t)$ & Depth-6 HEOM solver (Equation~\eqref{eq:heom}) \\
+$U_g$ ($g=1..12$) & $SU(2)/U(2)$ & Target gates ($X, Y, H, \sqrt{X}, \sqrt{Y}, S, T, R$) & Prescribed gate library \\
+$\tau_\theta, \Sigma_t$ & $\mathbb{C}^{2\times 2}$; $\mathbb{C}^{4\times 4}$ ($d_M=2$) & Bath memory init and joint system--memory state & Surrogate latent state (Equation~\eqref{eq:tau}) \\
+$K_{s,k,a}, w_{s,k}$ & $\mathbb{C}^{4\times 4}$; $\Delta^{W-1}$ ($W=8,r=4$) & QR-isometric Kraus maps and branch weights & Hypernetwork (Equations~\eqref{eq:qr}--\eqref{eq:softmax}) \\
+$F, \widehat{F}, G$ & $[0,1]$ (HEOM); $\mathbb{R}$ (gap) & Verified fidelity, surrogate score, $G=\widehat{F}-F$ & External HEOM vs. surrogate rollout \\
+$T_{\mathrm{prep}}, t_{\mathrm{opt}}, T_{\mathrm{cum}}$ & Seconds (high-resolution monotonic CPU clock) & Prep cost, per-gate search, cumulative runtime & Fixed CPU (1-thread timing) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Control-Conditioned CPTP Memory Surrogate and Guarantees}\label{sec:theory}
+
+\subsection{Enlarged-space Kraus memory architecture}
+
+To retain non-Markovian control history while enforcing physical channel admissibility, \cptp{} couples the physical qubit $\cH_S\cong\mathbb{C}^2$ to an auxiliary memory $\cH_M\cong\mathbb{C}^{d_M}$ ($d_M=2$, enlarged dimension $D=4$). For bath parameter $\theta$, a dedicated initialization network outputs complex matrix $A_\theta\in\mathbb{C}^{d_M\times d_M}$ (stabilized by an added identity matrix) and constructs a normalized density state
+\begin{equation}\label{eq:tau}
+\tau_{\theta}=\frac{A_{\theta}A_{\theta}^{\dagger}}{\Tr(A_{\theta}A_{\theta}^{\dagger})},\qquad
+\Sigma_0=\rho_0\otimes\tau_{\theta},
+\end{equation}
+independent of the qubit input $\rho_0$. For each control segment $s\in\{0,\ldots,7\}$, normalized features
+\begin{equation}\label{eq:features}
+\mathbf{x}_s=\left(
+\frac{\lambda-\lambda_{\min}}{\lambda_{\max}-\lambda_{\min}},\ 
+\frac{\gamma-\gamma_{\min}}{\gamma_{\max}-\gamma_{\min}},\ 
+\frac{u_{s,x}}{u_{\max}},\ 
+\frac{u_{s,y}}{u_{\max}}\right)^{\!\top}
+\end{equation}
+feed a two-hidden-layer SiLU hypernetwork ($128$ units) generating operator matrices $M_{s,k}\in\mathbb{C}^{rD\times D}$ ($r=4$, $k\in\{0,\ldots,W-1\}$, $W=8$) and branch logits $a_{s,k}$. Phase-normalized QR decomposition produces exact isometries
+\begin{equation}\label{eq:qr}
+M_{s,k}=Q_{s,k}R_{s,k},\qquad
+V_{s,k}=Q_{s,k}\,\mathrm{diag}\!\left(\frac{\overline{R_{jj}}}{\max(|R_{jj}|,10^{-12})}\right),\qquad
+V_{s,k}^{\dagger}V_{s,k}=I_D,
+\end{equation}
+whose $r$ row blocks $K_{s,k,a}\in\mathbb{C}^{D\times D}$ satisfy Kraus completeness and define branch channels
+\begin{equation}\label{eq:kraus}
+\sum_{a=1}^{r}K_{s,k,a}^{\dagger}K_{s,k,a}=I_D,\qquad
+\Phi_{s,k}(X)=\sum_{a=1}^{r}K_{s,k,a}XK_{s,k,a}^{\dagger}.
+\end{equation}
+Softmax mixture weights
+\begin{equation}\label{eq:softmax}
+w_{s,k}=\frac{\exp(a_{s,k})}{\sum_{j=0}^{W-1}\exp(a_{s,j})},\qquad w_{s,k}\ge 0,\qquad \sum_{k=0}^{W-1}w_{s,k}=1,
+\end{equation}
+produced from the feature vector in Equation~\eqref{eq:features} are renormalized over active lag indices $\mathcal{I}_t=\{0,\ldots,\min(W-1,t)\}$ for segment $s(t)=\lfloor t/5\rfloor$:
+\begin{align}\label{eq:memory_update}
+\widetilde{w}_{t,k}&=\frac{w_{s(t),k}}{\sum_{j\in\mathcal{I}_t}w_{s(t),j}},\quad k\in\mathcal{I}_t,\nonumber\\
+\Sigma_{t+1}&=\sum_{k\in\mathcal{I}_t}\widetilde{w}_{t,k}\,\Phi_{s(t),k}(\Sigma_{t-k}),\qquad
+\widehat{\rho}_S(t+1)=\Tr_M\Sigma_{t+1}.
+\end{align}
+Supervised fitting minimizes mean-squared Bloch-vector error over $N=150$ training bath--pulse pairs, $4$ tomographic preparations, and $40$ time steps using $1{,}000$ Adam steps (cosine learning-rate decay from $3\times 10^{-3}$, batch size $32$).
+
+\subsection{Channel physicality, fidelity bounds, and tomographic stability}
+
+For any fixed pulse and bath parameter, Equations~\eqref{eq:tau}--\eqref{eq:memory_update} preserve quantum-channel structure at every discrete step.
+
+\begin{proposition}[Physicality of the learned finite-time map]\label{prop:cptp}
+Fix $\theta\in\Theta$ and eight-segment pulse $\mathbf{u}$. Assume $\Tr(A_{\theta}A_{\theta}^{\dagger})>0$, initialization obeys Equation~\eqref{eq:tau}, every QR diagonal satisfies $|R_{jj}|\ge 10^{-12}$, and lag weights satisfy Equation~\eqref{eq:memory_update}. Then for every integer $t\in\{0,\ldots,40\}$, the reduced input--output map $\widehat{\cE}_{t}^{\theta,\mathbf{u}}:\rho_0\mapsto\widehat{\rho}_S(t)$ is linear, completely positive, and trace preserving.
+\end{proposition}
+\begin{proof}
+Because $\tau_\theta$ is positive semidefinite with unit trace and independent of $X$, the embedding $\iota_\theta(X)=X\otimes\tau_\theta$ is linear and CPTP at $t=0$. Inductively, if $X\mapsto\Sigma_j(X)$ is CPTP for all $j\le t$, each composition $\Phi_{s(t),k}\circ\Sigma_{t-k}$ is linear and CPTP by Equation~\eqref{eq:kraus}. Because $\widetilde{w}_{t,k}\ge 0$, $\sum_{k\in\mathcal{I}_t}\widetilde{w}_{t,k}=1$, and the mixture weights do not depend on $X$, the convex combination $\Sigma_{t+1}$ is CPTP. Partial trace $\Tr_M$ preserves linearity, complete positivity, and trace, completing induction across all forty steps.
+\end{proof}
+
+By Choi's characterization \cite{Choi1975}, Proposition~\ref{prop:cptp} ensures $J(\widehat{\cE}_t)=(\widehat{\cE}_t\otimes\mathrm{id})(\op{\Omega})\succeq 0$ and $\Tr_{\mathrm{out}}J(\widehat{\cE}_t)=I_2$ for $\ket{\Omega}=\ket{00}+\ket{11}$.
+
+\begin{corollary}[Admissible predicted gate fidelity]\label{cor:fidelity}
+Under the assumptions of Proposition~\ref{prop:cptp}, the predicted average gate fidelity relative to any unitary target $U_g$ obeys $0\le\widehat{F}_{\mathrm{avg}}(\widehat{\cE}_T,U_g)\le 1$.
+\end{corollary}
+\begin{proof}
+For every pure input $\op{\psi}$, Proposition~\ref{prop:cptp} guarantees that $\widehat{\cE}_T(\op{\psi})$ is a valid density operator, so $\bra{\psi}U_g^\dagger\widehat{\cE}_T(\op{\psi})U_g\ket{\psi}\in[0,1]$. Integrating over the normalized Haar measure preserves $[0,1]$.
+\end{proof}
+
+Four tomographic preparations $\{\rho_{z}^+=\op{0},\rho_{z}^-=\op{1},\rho_{x}^+=\op{+},\rho_{y}^+=\op{+i}\}$ reconstruct matrix units $E_{ij}$ linearly, enabling evaluation of Equation~\eqref{eq:fent} for any target unitary $U_g$ from a single four-state rollout. Using trace distance $D(\rho,\sigma)=\tfrac{1}{2}\|\rho-\sigma\|_1$, state-prediction accuracy propagates stably to target observables and arbitrary unseen inputs.
+
+\begin{lemma}[Pure-target expectation stability]\label{lem:trace}
+For density matrices $\rho,\widehat{\rho}$ and any rank-one projector $P=\op{\phi}$, $|\Tr[P\rho]-\Tr[P\widehat{\rho}]|\le D(\rho,\widehat{\rho})$.
+\end{lemma}
+\begin{proof}
+Evaluating the variational characterization $D(\rho,\widehat{\rho})=\max_{0\preceq M\preceq I}|\Tr[M(\rho-\widehat{\rho})]|$ at the admissible effect $M=P$ gives the inequality directly.
+\end{proof}
+
+\begin{proposition}[Four-input trace-distance extension]\label{prop:tomo_bound}
+Let $\cE$ and $\widehat{\cE}$ be linear, trace-preserving, Hermiticity-preserving qubit maps, and define $\epsilon=\max_{j\in\{z^+,z^-,x^+,y^+\}}D(\cE(\rho_j),\widehat{\cE}(\rho_j))$. Then for every qubit density matrix $\rho$,
+\begin{equation}\label{eq:tomobound}
+D(\cE(\rho),\widehat{\cE}(\rho))\le(1+2\sqrt{2})\epsilon.
+\end{equation}
+\end{proposition}
+\begin{proof}
+Expanding $\rho=(I+\mathbf{r}\cdot\bm{\sigma})/2$ ($\|\mathbf{r}\|_2\le 1$) in the four preparations gives $\rho=\tfrac{1}{2}(1-r_x-r_y+r_z)\rho_z^++\tfrac{1}{2}(1-r_x-r_y-r_z)\rho_z^-+r_x\rho_x^++r_y\rho_y^+$. Applying linearity and the trace-norm triangle inequality bounds $D(\cE(\rho),\widehat{\cE}(\rho))$ by $\epsilon$ multiplied by the absolute sum of the four coefficients. Using $|a+b|+|a-b|=2\max(|a|,|b|)$ bounds the first pair by $\max(|1-r_x-r_y|,|r_z|)\le 1+|r_x|+|r_y|$, yielding total coefficient sum at most $1+2(|r_x|+|r_y|)\le 1+2\sqrt{2}$ since $r_x^2+r_y^2\le 1$, which establishes Equation~\eqref{eq:tomobound}.
+\end{proof}
+
+On any finite verification set $\mathcal{V}=\{\theta_1,\ldots,\theta_m\}$ satisfying $|F_j-\widehat{F}_j|\le\delta_j\le\delta$, the worst-case verified fidelity and the lower-tail conditional value-at-risk $\cC_\alpha^{\mathrm{low}}$ obey
+\begin{equation}\label{eq:finite_bound}
+\min_{1\le j\le m}F_j\ge\min_{1\le j\le m}\widehat{F}_j-\delta,\qquad
+\big|\cC_\alpha^{\mathrm{low}}(F_1,\ldots,F_m)-\cC_\alpha^{\mathrm{low}}(\widehat{F}_1,\ldots,\widehat{F}_m)\big|\le\delta,
+\end{equation}
+linking empirical lower-tail surrogate guarantees in Equation~\eqref{eq:finite_bound} directly to external HEOM measurements.
+
+\subsection{Lower-tail multi-target synthesis and direct HEOM gradients}
+
+Over the $4\times 4$ bath grid $\Theta_{16}\subset\Theta$, robust synthesis for target unitary $U_g$ maximizes the empirical lower-tail average over the four worst-performing grid configurations ($\mathrm{CVaR}_{0.25}$):
+\begin{equation}\label{eq:cvar}
+\widehat{J}_{\mathrm{rob}}(\mathbf{z};U_g)=\frac{1}{4}\sum_{k\in\cK_4(\mathbf{z};U_g)}\widehat{F}_k(\mathbf{z};U_g),\;\;
+\cK_4(\mathbf{z};U_g)=\operatorname{argmin}_{\substack{\mathcal{S}\subseteq\{1,\ldots,16\}\\|\mathcal{S}|=4}}\sum_{k\in\mathcal{S}}\widehat{F}_k(\mathbf{z};U_g).
+\end{equation}
+Nominal synthesis replaces the grid with the bath center $\theta_c=(0.03, 2.5)$. As specified in Algorithm~\ref{alg:pulse}, once model weights $\varphi$ are fixed, compiling each target unitary $U_g$ runs $R=4$ parallel restarts ($300$ Adam steps, learning rate $0.05$). Restarts begin from the analytic closed-system pulse $\mathbf{z}_g^{(0)}$ plus three Gaussian perturbations, requiring zero HEOM calls during pulse optimization. For direct-solver benchmarking, HEOM-GRAPE extracts sparse depth-four generators $\mathbb{L}_\theta(\mathbf{u}_s)=\mathbb{L}_{\theta,0}+u_{s,x}\mathbb{L}_{\theta,x}+u_{s,y}\mathbb{L}_{\theta,y}$ across $\Theta_{16}$. Strong-Wolfe L-BFGS ($2$ restarts, up to $60$ iterations) then optimizes Equation~\eqref{eq:cvar} using complex double-precision fourth-order Runge--Kutta propagation.
+
+\begin{algorithm}[ht!]
+\caption{Amortized multi-target lower-tail synthesis via fixed \cptp{}}\label{alg:pulse}
+\begin{algorithmic}[1]
+\Require Fixed \cptp{} weights $\varphi$; bath grid $\Theta_{16}$; target catalog $\{U_g\}_{g=1}^{K}$; closed-system starts $\{\mathbf{z}_g^{(0)}\}$; restarts $R=4$; steps $N_{\mathrm{opt}}=300$
+\For{each target gate $g=1,\ldots,K$}
+  \State Initialize restart $r=0$ at $\mathbf{z}_g^{(0)}$ and $r\in\{1,2,3\}$ from $\mathcal{N}(0, 0.25 I)$
+  \For{$n=1,\ldots,N_{\mathrm{opt}}$}
+    \State Map $\mathbf{u}^{(r)}=2\tanh(\mathbf{z}^{(r)})$ across all eight segments
+    \State Propagate the four tomographic states under $\varphi$ across $\Theta_{16}$ via Equation~\eqref{eq:memory_update}
+    \State Evaluate $\widehat{F}_k^{(r)}(U_g)$ via Equation~\eqref{eq:fent} and lower-tail $\widehat{J}_{\mathrm{rob}}(\mathbf{z}^{(r)};U_g)$ via Equation~\eqref{eq:cvar}
+    \State Update $\{\mathbf{z}^{(r)}\}$ with one Adam step minimizing $-\sum_{r=0}^{R-1}\widehat{J}_{\mathrm{rob}}(\mathbf{z}^{(r)};U_g)$
+  \EndFor
+  \State Select $r^*=\operatorname{argmax}_r \widehat{J}_{\mathrm{rob}}(\mathbf{z}^{(r)};U_g)$ and return $\mathbf{u}_g^*=2\tanh(\mathbf{z}^{(r^*)})$
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\section{Experimental Protocol and Verified Results}\label{sec:results}
+
+\subsection{Protocol, data partitions, and statistical inference}
+
+Reference data comprise $220$ random $(\theta,\mathbf{u})$ pairs partitioned into $150$ training, $30$ validation, and $40$ held-out test cases ($880$ depth-six HEOM trajectories across four tomographic preparations). Both \cptp{} ($150{,}992$ parameters) and unconstrained GRU ($70{,}275$ parameters, $128$ hidden units predicting Bloch increments) train on identical trajectories across three random seeds ($0, 1, 2$). Additional $X$-gate comparators include nominal center-bath optimization (\cptp{}-nominal), a Markovian white-noise Lindblad model (dephasing rate $8\lambda/(\gamma\beta)$), and a $(1+4)$ evolution strategy (ES). Also tested are CMA-ES (at matched $576$-trajectory and $5{,}952$-trajectory $10\times$ budgets), best training-data pulse, and closed-system rotation. Two separately sampled 25-point bath sets evaluate finalized pulses: Bath Set A (seed $12345$) covers all $X$-gate and multi-target controllers, and Bath Set B (seed $777$) covers all single-qubit $X$-gate pulses.
+
+For statistical comparison, $10{,}000$ paired bootstrap resamples over the $25$ held-out bath points (after seed averaging) produce $95\%$ percentile confidence intervals and Holm-adjusted two-sided probabilities (floored at $10^{-4}$). Measured wall-clock experiments pin single-thread PyTorch and BLAS execution (1 thread on an Intel Core i9-12950HX CPU). High-resolution CPU durations record preparation, per-gate surrogate optimization across $K=12$ targets, and direct HEOM-GRAPE optimization on $\{X, Y, H, T\}$. All fixed physical, surrogate, and verification parameters are listed in Table~\ref{tab:settings}.
+
+\begin{table}[ht!]
+\caption{Fixed physical, surrogate, optimization, and verification parameters.}\label{tab:settings}
+\centering\footnotesize
+\begin{tabular}{p{3.8cm}p{6.8cm}}
+\toprule
+Quantity & Fixed setting \\
+\midrule
+Spin-boson system & Single qubit; $Q=\sigma_z$; $H_S(t)=u_x(t)\sigma_x+u_y(t)\sigma_y$ \\
+Drude--Lorentz bath & $\lambda\in[0.01,0.05]$, $\gamma\in[1,4]$, $\beta=0.5$, $N_K=3$ plus terminator \\
+Control parameterization & $8$ piecewise-constant segments; $T=4$; $\delta=0.5$; $u_a=2\tanh z_a$ \\
+HEOM verification solver & Depth $6$ ($210$ ADO blocks); QuTiP reference plus validated SciPy (max $|\Delta F|\le 1.96\times 10^{-5}$) \\
+Surrogate dataset split & $150$ train / $30$ val / $40$ test bath--pulse cases ($4$ inputs each; $880$ runs) \\
+\cptp{} architecture & $d_M=2$, $D=4$, $W=8$, Kraus rank $r=4$, $128$-unit SiLU MLP ($150{,}992$ params) \\
+GRU comparator & $128$-unit GRU predicting unconstrained Bloch increments ($70{,}275$ params) \\
+Robust objective & $4\times 4$ grid $\Theta_{16}$; $\mathrm{CVaR}_{0.25}$ (worst $4$); $4$ restarts $\times$ $300$ Adam steps \\
+Multi-target catalog & $K=12$ gates: $X, Y, H, \sqrt{X}, \sqrt{Y}, S, T$, $R_x(\pi/3, 2\pi/3)$, $R_y(\pi/3, 2\pi/3)$, $R_{xy}(2\pi/3)$ \\
+Wall-clock protocol & Single-thread pinning (high-resolution timer); direct HEOM-GRAPE on $\{X,Y,H,T\}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Single-qubit X-gate benchmarks and hallucination gap}
+
+As shown in Figure~\ref{fig:paired_gap} and Table~\ref{tab:x_gate}, \cptp{}-robust attains depth-six HEOM mean fidelity $0.92174$ (minimum $0.86519$) on Bath Set A and $0.92897$ (minimum $0.86290$) on Bath Set B. This tracks direct HEOM-GRAPE ($0.92227$ and $0.92899$) within $5.3\times 10^{-4}$ on Set A and $2.3\times 10^{-5}$ on Set B. Against unconstrained GRU-robust ($0.87992$ on Set A, $0.87875$ on Set B), \cptp{}-robust cuts mean gate infidelity by $34.8\%$ ($95\%$ CI $[0.0350, 0.0495]$, $p_{\mathrm{Holm}}=0.001$) on Set A and $41.4\%$ ($p_{\mathrm{Holm}}=0.001$) on Set B. Relative to higher-budget CMA-ES ($5{,}952$ HEOM calls), infidelity drops by $34.7\%$ on Set A and $39.5\%$ on Set B; relative to Markovian Lindblad control, infidelity drops by $43.8\%$ and $51.3\%$. Nominal optimization (\cptp{}-nominal) yields $0.91688$ (Set A) and $0.92357$ (Set B), confirming a consistent $5.9\%$--$7.1\%$ infidelity benefit from lower-tail $\mathrm{CVaR}_{0.25}$ aggregation.
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=\linewidth]{fig2.pdf}
+\caption{Paired X-gate fidelity and surrogate-to-HEOM hallucination gap on the 25 held-out Bath Set A parameters (independent depth-six HEOM verification). Panel (a) compares seed-averaged \cptp{}-robust fidelity (0.9217) against direct HEOM-GRAPE-robust (0.9223), clustering tightly along the parity line (mean difference $-0.00053$). Panel (b) contrasts \cptp{}-robust against GRU-robust (0.8799; $34.8\%$ mean infidelity reduction) and higher-budget CMA-10x (0.8802; $34.7\%$ mean infidelity reduction), with every bath point favoring \cptp{}-robust. Panel (c) plots surrogate-predicted score $\widehat{F}$ against depth-six HEOM fidelity $F$ across all $75$ seed--bath observations per learned surrogate ($25$ for Markovian Lindblad): \cptp{}-robust stays bounded in $[0, 1]$ near the diagonal (mean $|G|=0.0108$, max $\widehat{F}=0.9496$), whereas unconstrained GRU-robust exhibits systematic optimism (mean gap $+0.0939$) and enters the shaded nonphysical region $\widehat{F} > 1$ on $20$ of $75$ evaluations (max $\widehat{F}=1.0324$).}\label{fig:paired_gap}
+\end{figure}
+
+\begin{table}[ht!]
+\caption{Single-qubit $X$-gate depth-six HEOM fidelities across Bath Set A ($25$ points, seed $12345$) and Bath Set B ($25$ points, seed $777$), with paired infidelity reductions of \cptp{}-robust.}\label{tab:x_gate}
+\centering\scriptsize\setlength{\tabcolsep}{1.6pt}
+\begin{tabular}{lccccccc}
+\toprule
+& & \multicolumn{3}{c}{Bath Set A} & \multicolumn{3}{c}{Bath Set B} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+Controller & Sds & Mean $F$ & Min $F$ & $\Delta I$ ($p_{\mathrm{Holm}}$) & Mean $F$ & Min $F$ & $\Delta I$ ($p_{\mathrm{Holm}}$) \\
+\midrule
+\cptp{}-rob & 3 & 0.92174 & 0.86519 & Reference & 0.92897 & 0.86290 & Reference \\
+HEOM-GRAPE & 3 & 0.92227 & 0.86669 & $-0.68\%$ (0.0042) & 0.92899 & 0.86442 & $-0.03\%$ (0.904) \\
+\cptp{}-nom & 3 & 0.91688 & 0.85957 & $+5.86\%$ (0.001) & 0.92357 & 0.85743 & $+7.06\%$ (0.001) \\
+CMA-ES 10x & 2 & 0.88017 & 0.82044 & $+34.69\%$ (0.001) & 0.88265 & 0.82264 & $+39.47\%$ (0.001) \\
+GRU-rob & 3 & 0.87992 & 0.81402 & $+34.83\%$ (0.001) & 0.87875 & 0.80580 & $+41.42\%$ (0.001) \\
+Markov-rob & 1 & 0.86084 & 0.77996 & $+43.76\%$ (0.001) & 0.85416 & 0.77122 & $+51.30\%$ (0.001) \\
+ES 1x & 3 & 0.84786 & 0.75700 & $+48.56\%$ (0.001) & 0.83964 & 0.74869 & $+55.70\%$ (0.001) \\
+Closed pulse & 1 & 0.83384 & 0.71287 & $+52.90\%$ (0.001) & 0.81905 & 0.70214 & $+60.75\%$ (0.001) \\
+Best train & 1 & 0.83021 & 0.77410 & $+53.91\%$ (0.001) & 0.83026 & 0.76913 & $+58.15\%$ (0.001) \\
+ES 10x & 1 & 0.82878 & 0.73796 & $+54.30\%$ (0.001) & 0.82007 & 0.73071 & $+60.52\%$ (0.001) \\
+CMA-ES 1x & 3 & 0.81218 & 0.74543 & $+58.33\%$ (0.001) & 0.80957 & 0.73976 & $+62.70\%$ (0.001) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The diagnostics in Table~\ref{tab:gap} contrast random-pulse generalization on the $40$ held-out test cases with prediction--verification discrepancies at optimized pulses. On random pulses, \cptp{} achieves mean trace distance $0.00679$--$0.01015$, unit Bloch-ball containment ($\max\|\mathbf{r}\|=1.000$), and zero state-space violations. GRU instead exhibits $0.03578$--$0.03814$ trace distance, Bloch norms up to $1.134$, and $6.27\%$--$6.39\%$ invalid predictions. Under pulse optimization on Bath Set A, \cptp{}-robust keeps a slight conservative bias ($G=-0.00539$, $95\%$ CI $[-0.01036,-0.00063]$, $\max \widehat{F}=0.94961$). GRU-robust jumps to $+0.09389$ ($[0.09112,0.09661]$), with $20$ of $75$ evaluations exceeding unity (up to $1.03240$).
+
+\begin{table}[ht!]
+\caption{Surrogate accuracy on $40$ held-out random bath--pulse cases and prediction--verification discrepancy $G = \widehat{F} - F$ at optimized Bath Set A pulses.}\label{tab:gap}
+\centering\scriptsize\setlength{\tabcolsep}{2.0pt}
+\begin{tabular}{llrrrr}
+\toprule
+\multicolumn{6}{l}{Panel A: Random-pulse test accuracy ($40$ cases $\times$ $4$ prep. $\times$ $40$ steps)} \\
+\midrule
+Model & Seed & Mean $D$ & Mean $|\Delta F|$ & Max $\|\mathbf{r}\|$ & Invalid frac. \\
+\midrule
+\cptp{} & 0 & 0.01015 & 0.00326 & 1.000 & 0.0000 \\
+\cptp{} & 1 & 0.00679 & 0.00225 & 1.000 & 0.0000 \\
+\cptp{} & 2 & 0.00919 & 0.00310 & 1.000 & 0.0000 \\
+GRU & 0 & 0.03658 & 0.01105 & 1.103 & 0.0631 \\
+GRU & 1 & 0.03814 & 0.01506 & 1.134 & 0.0639 \\
+GRU & 2 & 0.03578 & 0.01236 & 1.102 & 0.0627 \\
+\midrule
+\multicolumn{6}{l}{Panel B: Optimized-pulse gap on Bath Set A ($X$ gate; $75$ obs./surrogate, $25$ Markovian)} \\
+\midrule
+Controller & Mean $G$ & 95\% CI & Mean $|G|$ & Max $\widehat{F}$ & $\widehat{F}>1$ frac. \\
+\midrule
+\cptp{}-robust & $-0.00539$ & $[-0.01036, -0.00063]$ & 0.01084 & 0.94961 & 0 / 75 (0.0\%) \\
+\cptp{}-nominal & $-0.00355$ & $[-0.00874, 0.00121]$ & 0.01065 & 0.95107 & 0 / 75 (0.0\%) \\
+GRU-robust & $+0.09389$ & $[0.09112, 0.09661]$ & 0.09389 & 1.03240 & 20 / 75 (26.7\%) \\
+Markovian-robust & $-0.04119$ & $[-0.05307, -0.03102]$ & 0.04119 & 0.91370 & 0 / 25 (0.0\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Multi-target gate synthesis verified by depth-six HEOM}
+
+Reusing the identical trained \cptp{} models across all $K=12$ target unitaries without any additional HEOM training trajectories yields uniformly robust pulses (Figure~\ref{fig:multitarget} and Table~\ref{tab:multitarget}). Across $3{,}400$ independent depth-six HEOM evaluations on Bath Set A, \cptp{}-robust attains mean fidelities between $0.9159$ ($R_y(2\pi/3)$) and $0.9227$ ($R_x(\pi/3)$ and $R_y(\pi/3)$). Composite targets reach $0.9211$ on Hadamard $H$, $0.9197$ on $S$, and $0.9218$ on non-Clifford $T$. On all twelve targets, \cptp{}-robust outperforms GRU-robust ($0.8742$--$0.8972$, infidelity reduction $23.4\%$--$36.8\%$, $p_{\mathrm{Holm}}\le 0.0005$) and \cptp{}-nominal ($2.5\%$--$9.5\%$ infidelity reduction, $p_{\mathrm{Holm}}\le 0.0005$). The same surrogate beats Markov-robust ($43.8\%$--$63.0\%$ infidelity reduction, $p_{\mathrm{Holm}}\le 0.0005$) and Closed-system ($49.8\%$--$53.4\%$ infidelity reduction, $p_{\mathrm{Holm}}\le 0.0005$). On the composite $T$ gate, Markovian control drops to $0.7886$, falling below the $0.8391$ closed-system baseline. By contrast, \cptp{}-robust matches or slightly exceeds single-seed direct HEOM-GRAPE on $T$ ($0.9218$ vs. $0.9205$, $p_{\mathrm{Holm}}=0.0005$), while trailing direct HEOM-GRAPE by $0.0055$--$0.0127$ on $X, Y, H$.
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=\linewidth]{fig3.pdf}
+\caption{Multi-target gate synthesis verified by independent depth-six HEOM propagation across $12$ target unitaries on $25$ held-out Bath Set A parameters. Panel (a) plots seed-averaged depth-six HEOM fidelity (shaded band indicates $\pm 1$ seed SD for \cptp{}-robust): \cptp{}-robust maintains $0.9159$--$0.9227$ across Pauli, Clifford, composite ($H, S$), non-Clifford ($T$), and parametric gates, closely tracking direct HEOM-GRAPE (stars at $X, Y, H, T$) and outperforming GRU-robust, Markov-robust, and closed-system controls on all $12$ targets. Panel (b) reports the percentage of nonphysical predictions ($\widehat{F} > 1$, left-axis bars) and mean absolute surrogate--HEOM gap $|G|$ (right-axis lines), showing $0\%$ nonphysical predictions for \cptp{}-robust across all $900$ evaluations versus $2.7\%$--$46.7\%$ for unconstrained GRU-robust.}\label{fig:multitarget}
+\end{figure}
+
+The breakdown in Figure~\ref{fig:multitarget}b highlights the mechanism separating the two neural surrogates across the twelve-gate library. Across all $900$ optimized-pulse evaluations ($12\text{ gates}\times 3\text{ seeds}\times 25\text{ bath points}$), \cptp{}-robust incurs zero nonphysical predictions ($\max \widehat{F}\le 0.9503$) and keeps mean absolute discrepancy $|G|\in[0.0095, 0.0122]$. Unconstrained GRU-robust enters the $\widehat{F}>1$ hallucination regime on every single gate ($2.7\%$ on $S$ up to $46.7\%$ on $R_y(\pi/3)$, peaking at $\widehat{F}=1.0507$ on $R_{xy}(2\pi/3)$). This optimism drives $|G|$ to $0.0700$--$0.1075$, roughly $6\times$ to $10\times$ larger than \cptp{}-robust.
+
+\begin{table}[ht!]
+\caption{Multi-target depth-six HEOM fidelity ($25$ Bath Set A points), paired infidelity reduction relative to GRU-robust, and pinned single-thread CPU wall-clock synthesis duration across all $K=12$ targets (with single-seed HEOM-GRAPE wall-clock comparators on $\{X,Y,H,T\}$).}\label{tab:multitarget}
+\centering\scriptsize\setlength{\tabcolsep}{1.8pt}
+\begin{tabular}{llrrrrrrr}
+\toprule
+Gate & Class & CPTP-r & CPTP-n & GRU-r & Closed & GRAPE & $\Delta I$ ($p_{\mathrm{Holm}}$) & $t_{\mathrm{opt}}$(s) \\
+\midrule
+$X$ & Pauli & 0.9217 & 0.9169 & 0.8799 & 0.8338 & 0.9278 & 34.8\% (0.0005) & 172.3 \\
+$Y$ & Pauli & 0.9170 & 0.9138 & 0.8860 & 0.8338 & 0.9297 & 27.2\% (0.0005) & 205.5 \\
+$H$ & Comp. & 0.9211 & 0.9191 & 0.8845 & 0.8429 & 0.9266 & 31.7\% (0.0005) & 219.7 \\
+$\sqrt{X}$ & Clif. & 0.9179 & 0.9151 & 0.8881 & 0.8335 & --- & 26.6\% (0.0004) & 217.8 \\
+$\sqrt{Y}$ & Clif. & 0.9225 & 0.9143 & 0.8816 & 0.8335 & --- & 34.5\% (0.0004) & 207.9 \\
+$S$ & Comp. & 0.9197 & 0.9132 & 0.8742 & 0.8385 & --- & 36.1\% (0.0004) & 201.2 \\
+$T$ & N-Clif. & 0.9218 & 0.9178 & 0.8768 & 0.8391 & 0.9205 & 36.5\% (0.0005) & 205.9 \\
+$R_x(\pi/3)$ & Param. & 0.9227 & 0.9157 & 0.8777 & 0.8360 & --- & 36.8\% (0.0004) & 210.3 \\
+$R_x(2\pi/3)$ & Param. & 0.9211 & 0.9146 & 0.8766 & 0.8319 & --- & 36.1\% (0.0004) & 207.7 \\
+$R_y(\pi/3)$ & Param. & 0.9227 & 0.9158 & 0.8806 & 0.8360 & --- & 35.3\% (0.0004) & 208.1 \\
+$R_y(2\pi/3)$ & Param. & 0.9159 & 0.9116 & 0.8764 & 0.8319 & --- & 31.9\% (0.0004) & 209.3 \\
+$R_{xy}(2\pi/3)$ & Param. & 0.9212 & 0.9178 & 0.8972 & 0.8319 & --- & 23.4\% (0.0004) & 186.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Measured CPU wall-clock amortization}
+
+As shown in Figure~\ref{fig:wallclock}, direct fixed-CPU wall-clock timings separate one-time preparation from per-gate synthesis. Generating all $880$ depth-six HEOM trajectories across four workers took $84.08$\,s ($336.34$\,s single-thread equivalent). Training on one thread for $1{,}000$ steps took $369.79$\,s for \cptp{} ($145.89$\,s for GRU), giving a one-seed preparation cost of $453.87$\,s ($1{,}193.45$\,s for three seeds). Subsequent \cptp{}-robust compilation averages $204.35$\,s per gate ($172.29$\,s--$219.74$\,s). Single-seed direct HEOM-GRAPE instead takes $1{,}245.19$\,s ($X$), $1{,}363.98$\,s ($Y$), $1{,}095.76$\,s ($H$), and $1{,}080.36$\,s ($T$), averaging $1{,}196.32$\,s per target gate ($5.85\times$ slower per gate). Under one-seed preparation, \cptp{}-robust reaches $1.99\times$ speedup immediately at $K=1$ ($626.2$\,s vs. $1{,}245.2$\,s), $3.14\times$ at $K=2$, $3.52\times$ at $K=3$, $4.44\times$ at $K=7$, and $4.94\times$ at $K=12$ ($48.4$\,min vs. $239.3$\,min). Even under full three-seed training accounting ($1{,}193.45$\,s prep), cumulative break-even occurs at $K=2$ gates ($26.2$\,min vs. $43.5$\,min, $1.66\times$), reaching $3.94\times$ acceleration at $K=12$.
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=\linewidth]{fig4.pdf}
+\caption{Measured fixed-CPU wall-clock amortization across $K=1$ to $12$ target gates (measured CPU wall-clock duration under single-thread PyTorch pinning; four-worker HEOM data generation). Panel (a) shows cumulative runtime: HEOM-GRAPE (filled circles at directly timed $X, Y, H, T$; open squares for mean-rate continuation across remaining targets) grows at $1{,}196.3$\,s per gate, whereas \cptp{}-robust pays a one-time preparation cost ($453.9$\,s for one-seed prep; $1{,}193.5$\,s for three-seed prep) plus $204.4$\,s mean per-gate synthesis, reaching $48.4$\,min vs. $239.3$\,min at $K=12$ ($4.94\times$ speedup; $3.94\times$ with three seeds, crossing at $K=2$). Panel (b) compares per-gate synthesis times (bars, left axis) and cumulative speedup ratios (curves, right axis).}\label{fig:wallclock}
+\end{figure}
+
+\subsection{Bath-parameter robustness landscape and synthesized waveforms}
+
+To resolve where lower-tail optimization improves physical gate performance inside $\Theta$, Figure~\ref{fig:landscape} maps depth-six HEOM fidelities over the $25$ held-out Bath Set A parameters. For the $X$ gate (Figure~\ref{fig:landscape}a), \cptp{}-robust fidelity ranges from $0.9627$ at weak coupling ($\lambda=0.0135, \gamma=2.02$) to $0.8652$ at strong coupling ($\lambda=0.0479, \gamma=3.59$). Comparing against nominal center-bath optimization (Figure~\ref{fig:landscape}b), lower-tail $\mathrm{CVaR}_{0.25}$ synthesis improves verified fidelity at all $25$ bath points ($+0.0019$ to $+0.0095$). The largest gains concentrate in the strong-coupling, low-cutoff region ($\lambda > 0.035, \gamma < 2.5$). Relative to GRU-robust on the non-Clifford $T$ gate (Figure~\ref{fig:landscape}c), \cptp{}-robust delivers positive fidelity improvements across all $25$ points (up to $+0.0961$).
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=\linewidth]{fig5.pdf}
+\caption{Bath-parameter robustness landscape over the $25$ held-out Bath Set A coordinates (plus markers denote the $16$-point optimization grid $\Theta_{16}$). Panel (a) maps depth-six HEOM $X$-gate fidelity for \cptp{}-robust (minimum $0.865$ at $\lambda=0.048, \gamma=3.59$). Panel (b) plots the $X$-gate robust-minus-nominal improvement $\Delta F = F_{\mathrm{rob}}-F_{\mathrm{nom}}$, positive across all $25$ bath points (up to $+0.0095$ in the strong-coupling, slow-cutoff lower tail). Panel (c) plots the non-Clifford $T$-gate advantage $\Delta F = F_{\mathrm{CPTP}}-F_{\mathrm{GRU}}$, demonstrating consistent gains up to $+0.096$ across the bath rectangle.}\label{fig:landscape}
+\end{figure}
+
+As displayed in Figure~\ref{fig:pulses}, synthesized eight-segment control amplitudes $u_x(t)$ and $u_y(t)$ at seed $0$ span four distinct gate classes ($X, H, T, R_{xy}(2\pi/3)$). Both \cptp{}-robust and HEOM-GRAPE apply dynamic two-axis modulation near the $\pm 2$ amplitude boundary to decouple longitudinal $\sigma_z$ dephasing. Both reach comparable terminal fidelities through distinct waveform trajectories. Conversely, unconstrained GRU-robust adopts irregular high-excursion segments (panels c and d) that exploit nonphysical $\widehat{F}>1$ regions without achieving matching depth-six HEOM fidelity.
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=\linewidth]{fig6.pdf}
+\caption{Synthesized eight-segment piecewise-constant control fields $u_x(t)$ and $u_y(t)$ (duration $T=4$, segment width $\delta=0.5$, bounded within $[-2, 2]$) at seed $0$ across four representative target classes: (a) Pauli $X$, (b) composite Hadamard $H$, (c) non-Clifford $T$, and (d) oblique rotation $R_{xy}(2\pi/3)$. \cptp{}-robust and HEOM-GRAPE discover distinct multi-axis control trajectories respecting amplitude limits while reaching comparable depth-six HEOM fidelity, whereas unconstrained GRU-robust selects waveforms that exploit surrogate optimism.}\label{fig:pulses}
+\end{figure}
+
+\subsection{Two-qubit entangling gate extension (\texorpdfstring{$\mathrm{CZ}$}{CZ} and \texorpdfstring{$\mathrm{CNOT}$}{CNOT})}
+
+To assess scalability beyond single-qubit rotations, the memory-embedding framework was extended to a two-qubit entangling system ($\cH_S\cong\mathbb{C}^4$, $d_M=2$, enlarged dimension $D=8$, lag window $W=6$, hidden width $160$, $523{,}150$ parameters). Dynamics include drift coupling $H_0 = 0.5\,\sigma_z\otimes\sigma_z$ and four transverse controls $\{\sigma_x\otimes I, \sigma_y\otimes I, I\otimes\sigma_x, I\otimes\sigma_y\}$ bounded within $[-2.5, 2.5]$ over eight segments ($T=4$). An asymmetric correlated Drude--Lorentz bath couples via $Q_{\mathrm{corr}}=\sigma_z\otimes I + 0.7\,I\otimes\sigma_z$ ($\lambda\in[0.005,0.025]$, $\gamma\in[1,4]$, $\beta=0.5$, $N_K=3$). Sixteen informationally complete product preparations reconstruct arbitrary two-qubit density matrices linearly via the exact $d_S=4$ average gate fidelity $(4F_e+1)/5$. Reference ground truth and held-out pulse verification across $20$ independent bath configurations use depth-six correlated HEOM ($210$ ADO blocks, $3{,}360$-dimensional Liouville--ADO space). Direct HEOM-GRAPE-2Q differentiates depth-four sparse generators ($1{,}120$-dimensional space) via exact RK4 adjoints on a single graphics processor. Both \cptp{}-2Q ($523{,}150$ parameters, mean training time $129.68\,\mathrm{s}$ across three seeds) and an unconstrained 15-dimensional Pauli--Bloch autoregressive baseline GRU-2Q ($288{,}527$ parameters, mean training time $29.72\,\mathrm{s}$) train identically. Each model runs $1{,}000$ Adam steps on the same $120$-train, $24$-validation, and $30$-test random-pulse trajectories at validation-selected learning rate $3\times 10^{-3}$.
+
+Two-qubit surrogate accuracy, depth-six HEOM verification for $\mathrm{CZ}$ and $\mathrm{CNOT}$, and cumulative graphics-processor wall-clock timings appear in Table~\ref{tab:two_qubit} and Figure~\ref{fig:two_qubit}. On the $30$ held-out random-pulse cases, \cptp{}-2Q attains test trace distance $0.0262$--$0.0268$ (mean $0.0265$, $\mathrm{CZ}$ MAE $0.0017$--$0.0021$, $\mathrm{CNOT}$ MAE $0.0017$--$0.0018$) and obeys exact generalized Bloch-ball containment ($\max\|\mathbf{r}\|_2 = 1.73205 = \sqrt{3}$). By contrast, GRU-2Q incurs $0.2497$--$0.2583$ trace distance and unphysical Bloch excursions up to $2.0627$. Under robust $\mathrm{CVaR}_{0.25}$ synthesis across the $20$ held-out baths, \cptp{}-2Q-robust achieves $0.8584 \pm 0.0101$ mean fidelity on $\mathrm{CZ}$ (seed-averaged worst-bath $0.7983$, $\mathrm{CVaR}_{0.25}$ $0.8107$). This outperforms HEOM-GRAPE-2Q-robust ($0.8525$, worst $0.7944$; paired infidelity difference $0.00591$, $95\%$ CI $[0.00558, 0.00633]$, $4.01\%$ relative reduction, $p=0.0001$) and Closed-system-2Q ($0.8469$, worst $0.7630$; $7.51\%$ reduction, CI $[0.00588, 0.01724]$, $p=0.0001$). Against GRU-2Q-robust ($0.7968 \pm 0.0258$, worst $0.7354$), infidelity falls by $30.32\%$ (CI $[0.06063, 0.06250]$, $p=0.0001$, with $20/20$ bath wins over GRU-2Q). On $\mathrm{CNOT}$, conversely, direct HEOM-GRAPE-2Q-robust leads slightly at $0.8633$ (worst $0.8087$, $\mathrm{CVaR}_{0.25}$ $0.8181$) ahead of \cptp{}-2Q-robust at $0.8558 \pm 0.0213$ (worst $0.7857$, $\mathrm{CVaR}_{0.25}$ $0.8042$; paired infidelity difference $-0.00742$, CI $[-0.01154, -0.00374]$, $-5.43\%$, $p=0.0001$). Still, the surrogate outperforms Closed-system-2Q ($0.8451$; $6.95\%$ reduction, CI $[0.00585, 0.01608]$, $p=0.0001$) and GRU-2Q-robust ($0.8094 \pm 0.0196$; $24.37\%$ infidelity reduction, CI $[0.04565, 0.04718]$, $p=0.0001$, with $20/20$ bath wins for \cptp{}-2Q). In addition, GRU-2Q-robust enters the nonphysical $\widehat{F}>1$ hallucination regime on $2$ of $60$ ($3.33\%$) $\mathrm{CZ}$ evaluations ($\max \widehat{F}=1.0014$, mean $|G|=0.1557$). By contrast, \cptp{}-2Q-robust records $0/60$ ($0.0\%$) nonphysical predictions on both entangling gates ($\max \widehat{F}=0.9210$ on $\mathrm{CZ}$ and $0.9254$ on $\mathrm{CNOT}$; mean $|G|=0.0140$ and $0.0229$). For measured graphics-processor runtime, one-time data generation ($135.02\,\mathrm{s}$) plus one-seed \cptp{}-2Q training ($129.68\,\mathrm{s}$) gives $264.70\,\mathrm{s}$ total preparation. Adding $79.40\,\mathrm{s}$ ($\mathrm{CZ}$) and $79.80\,\mathrm{s}$ ($\mathrm{CNOT}$) synthesis achieves $1.26\times$ cumulative speedup at $K=1$ ($344.10\,\mathrm{s}$ vs.\ $433.75\,\mathrm{s}$ for HEOM-GRAPE-2Q) and $2.04\times$ at $K=2$ ($423.90\,\mathrm{s}$ vs.\ $866.30\,\mathrm{s}$; roughly $5.4\times$ marginal per-gate speedup).
+
+\begin{table}[ht!]
+\caption{Two-qubit $\mathrm{CZ}$ and $\mathrm{CNOT}$ synthesis under correlated Drude--Lorentz bath noise ($20$ held-out bath configurations, $3{,}360$-dimensional depth-six HEOM verification) and measured GPU runtime.}\label{tab:two_qubit}
+\centering\scriptsize\setlength{\tabcolsep}{1.6pt}
+\begin{tabular}{llrrrrrrr}
+\toprule
+Gate & Method & Mean $F \pm \mathrm{SD}$ & Worst & $\mathrm{CVaR}_{0.25}$ & Max $\widehat{F}$ & $\widehat{F}>1$ & $|G|$ & Opt.\,(s) \\
+\midrule
+$\mathrm{CZ}$ & CPTP-2Q-r & $0.8584 \pm 0.0101$ & 0.7983 & 0.8107 & 0.9210 & 0.0\% & 0.0140 & 79.40 \\
+$\mathrm{CZ}$ & GRAPE-2Q & 0.8525 & 0.7944 & 0.8048 & --- & --- & --- & 433.75 \\
+$\mathrm{CZ}$ & Closed-2Q & 0.8469 & 0.7630 & 0.7885 & --- & --- & --- & --- \\
+$\mathrm{CZ}$ & GRU-2Q-r & $0.7968 \pm 0.0258$ & 0.7354 & 0.7491 & 1.0014 & 3.33\% & 0.1557 & 6.55 \\
+\midrule
+$\mathrm{CNOT}$ & GRAPE-2Q & 0.8633 & 0.8087 & 0.8181 & --- & --- & --- & 432.55 \\
+$\mathrm{CNOT}$ & CPTP-2Q-r & $0.8558 \pm 0.0213$ & 0.7857 & 0.8042 & 0.9254 & 0.0\% & 0.0229 & 79.80 \\
+$\mathrm{CNOT}$ & Closed-2Q & 0.8451 & 0.7588 & 0.7860 & --- & --- & --- & --- \\
+$\mathrm{CNOT}$ & GRU-2Q-r & $0.8094 \pm 0.0196$ & 0.7499 & 0.7608 & 0.9111 & 0.0\% & 0.0644 & 6.56 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=\linewidth]{fig7.pdf}
+\caption{Two-qubit entangling gate synthesis under correlated non-Markovian Drude--Lorentz noise ($d_S=4$, $d_M=2$, $D=8$, $3{,}360$-dimensional depth-six HEOM verification across $20$ held-out bath configurations). Panel (a) compares mean depth-six HEOM fidelity (with $\pm 1$ seed SD whiskers and worst-bath markers): \cptp{}-2Q-robust leads on $\mathrm{CZ}$ ($0.8584$ vs.\ $0.8525$ HEOM-GRAPE-2Q and $0.7968$ GRU-2Q) with $0\%$ nonphysical predictions, whereas HEOM-GRAPE-2Q leads slightly on $\mathrm{CNOT}$ ($0.8633$ vs.\ $0.8558$). Panel (b) tracks cumulative GPU wall-clock runtime across $K=1$ ($\mathrm{CZ}$) and $K=2$ ($\mathrm{CZ}+\mathrm{CNOT}$), showing $1.26\times$ and $2.04\times$ speedup over repeated direct HEOM-GRAPE-2Q.}\label{fig:two_qubit}
+\end{figure}
+
+\section{Scope, Assumptions, and Validity Boundaries}\label{sec:scope}
+
+Interpreting both the structural channel bounds and the multi-target empirical results requires separating mathematical guarantees from simulation boundaries. Under the single- and two-qubit Drude--Lorentz modeling scope, single-qubit benchmarks evaluate twelve targets under two bounded transverse controls ($|u_x|, |u_y| \le 2$). The two-qubit extension evaluates $\mathrm{CZ}$ and $\mathrm{CNOT}$ ($d_S=4, d_M=2, D=8$) under four transverse controls ($|u_c|\le 2.5$), static Ising coupling $0.5\,\sigma_z\otimes\sigma_z$, and correlated noise $Q_{\mathrm{corr}}=\sigma_z\otimes I + 0.7\,I\otimes\sigma_z$ ($\beta=0.5$). Higher-qubit scaling beyond $D=8$, multi-qubit crosstalk calibration, non-Gaussian environments \cite{LinCheng2026}, and physical hardware deployments remain outside executed scope.
+
+Concerning channel validity versus dynamical accuracy, Proposition~\ref{prop:cptp} and Corollary~\ref{cor:fidelity} establish linearity, complete positivity, trace preservation, and admissible fidelity bounds $0 \le \widehat{F}_{\mathrm{avg}} \le 1$ when $\Tr(A_\theta A_\theta^\dagger) > 0$ and $|R_{jj}| \ge 10^{-12}$. Structural CPTP admissibility does not guarantee agreement with HEOM dynamics across arbitrary out-of-distribution pulses or reservoirs, nor universal dominance over direct physics-differentiable solvers (as shown by HEOM-GRAPE-2Q leading \cptp{}-2Q on $\mathrm{CNOT}$, $0.8633$ versus $0.8558$). Independent depth-six HEOM verification therefore remains essential. Moreover, the $1+2\sqrt{2}$ tomographic constant in Proposition~\ref{prop:tomo_bound} applies to general linear Hermiticity-preserving, trace-preserving qubit maps rather than isolating complete positivity alone.
+
+Regarding finite uncertainty grids and HEOM solver tolerances, lower-tail synthesis optimizes over finite 16-point grids $\Theta_{16}$ rather than certifying a continuous worst-case infimum over $\Theta$. Evaluation relies on finite 25-point single-qubit samples and 20-point two-qubit samples, with Bath Set B informing comparator verification rather than serving as a prospectively sealed test set. In addition, depth-six HEOM with three Matsubara terms and a terminator incurs small truncation and integration discrepancies (up to $1.96\times 10^{-5}$ in single-qubit fidelity and $1.55\times 10^{-6}$ maximum two-qubit trace error). Differences below $10^{-4}$ therefore do not constitute practical separation.
+
+With respect to statistical inference units and unequal surrogate capacities, paired bootstrap intervals ($10{,}000$ resamples) with Holm adjustment treat held-out bath configurations as resampling units after averaging over controller seeds. These intervals quantify bath-parameter variability conditional on the three trained seeds rather than variation across independent training campaigns. Furthermore, single-qubit \cptp{} ($150{,}992$ parameters) versus GRU ($70{,}275$) and two-qubit \cptp{}-2Q ($523{,}150$ parameters) versus GRU-2Q ($288{,}527$) match training data and optimization budgets rather than parameter count. Empirical fidelity gains therefore reflect the tested architecture and objective jointly rather than complete positivity alone.
+
+Finally, measured single-qubit CPU wall-clock durations reflect pinned single-thread execution on workstation hardware (with direct HEOM-GRAPE evaluated on $\{X, Y, H, T\}$). Two-qubit wall-clock durations reflect CUDA GPU execution across $K=2$ entangling gates ($\mathrm{CZ}$ and $\mathrm{CNOT}$), and cumulative runtime curves exclude physical waveform-upload and measurement latencies. Methodologically, analogous evaluation-boundary studies isolate smoothing-aware cache admission \cite{Tuan2026slot}, support-adaptive summary communication under model heterogeneity \cite{Tuan2026fedpuc}, and structural failure boundaries of rigid priors \cite{Tuan2026retarded}. Together, those findings reinforce separating structural admissibility guarantees from domain-specific dynamical generalization outside non-Markovian pulse compilation.
+
+\section{Conclusion}\label{sec:conclusion}
+
+Bath-robust non-Markovian quantum control benefits from surrogates that respect quantum-channel geometry before pulse gradients are evaluated. Enforcing complete positivity and trace preservation through a control-conditioned QR Kraus memory embedding bounds predicted gate fidelities strictly within $[0, 1]$. This architecture eliminates the nonphysical $\widehat{F} > 1$ predictions exploited during unconstrained recurrent surrogate optimization and supports linear tomographic reconstruction across arbitrary unitary targets. Across two independent 25-point Drude--Lorentz bath sets on the single-qubit $X$-gate benchmark, \cptp{} approaches direct HEOM-GRAPE fidelity ($0.9217$ vs.\ $0.9223$ and $0.9290$ vs.\ $0.9290$). Mean gate infidelity falls by $34.8\%$ relative to an unconstrained GRU surrogate and by $34.7\%$ relative to higher-budget CMA-ES. Amortized zero-shot across twelve single-qubit targets with independent depth-six HEOM verification, the trained surrogate attains $0.9159$--$0.9227$ fidelity and $4.94\times$ CPU wall-clock speedup ($3.94\times$ with three seeds). Extended to two-qubit entangling gates under correlated Drude--Lorentz noise ($d_S=4, d_M=2, D=8$) against $3{,}360$-dimensional depth-six HEOM, \cptp{}-2Q preserves exact $\sqrt{3}$ Bloch containment with zero hallucinations (versus $3.33\%$ $\widehat{F}>1$ on $\mathrm{CZ}$ for GRU-2Q). The surrogate leads on $\mathrm{CZ}$ ($0.8584$ vs.\ $0.8525$ HEOM-GRAPE-2Q and $0.7968$ GRU-2Q), trails direct HEOM-GRAPE-2Q slightly on $\mathrm{CNOT}$ ($0.8558$ vs.\ $0.8633$), and reaches $2.04\times$ cumulative GPU speedup at $K=2$ gates. Together, these results establish a physically consistent, batch-amortizable compilation pathway across both single- and two-qubit non-Markovian regimes.
+
+\backmatter
+
+\bmhead{Declarations}
+
+\bmhead{Authors' contributions}
+Nguyen Minh Tuan and Bui Phi Hung contributed to conceptualization, methodology, software implementation, formal analysis, numerical verification, visualization, and manuscript preparation.
+
+\bmhead{Availability of data and materials}
+Supporting data and code for this study are publicly available at \url{https://github.com/Thien-y1502/bath-robust-qcontrol-artifact}.
+
+\bmhead{Competing interests}
+The authors confirm no competing interests.
+
+\bmhead{Funding}
+Not applicable.
+
+\bmhead{Ethics approval and consent to participate}
+Not applicable.
+
+\bmhead{Consent for publication}
+Not applicable.
+
+\bmhead{Acknowledgments}
+The authors thank the anonymous reviewers for constructive comments and suggestions.
+
+\begin{thebibliography}{99}
+
+\bibitem{ChenChen2025} Chen, S., Chen, J., \& Davidovi\'c, D. (2025). Gate-based initialization and fidelity in correlated open quantum systems. Physical Review Applied, 24(3), 034070. https://doi.org/10.1103/gbmy-tp3g
+
+\bibitem{Jauch2026} Jauch, I., Tighineanu, P., Tritschler, P., Strohm, T., Fuchs, T., \& Jelezko, F. (2026). Adaptive and robust control of diamond quantum sensors via meta-learning. Advanced Quantum Technologies, 9(8), e70385. https://doi.org/10.1002/qute.70385
+
+\bibitem{Breuer2016} Breuer, H.-P., Laine, E.-M., Piilo, J., \& Vacchini, B. (2016). Colloquium: Non-Markovian dynamics in open quantum systems. Reviews of Modern Physics, 88(2), 021002. https://doi.org/10.1103/revmodphys.88.021002
+
+\bibitem{Rivas2014} Rivas, \'A., Huelga, S. F., \& Plenio, M. B. (2014). Quantum non-Markovianity: characterization, quantification and detection. Reports on Progress in Physics, 77(9), 094001. https://doi.org/10.1088/0034-4885/77/9/094001
+
+\bibitem{Pollock2018} Pollock, F. A., Rodr\'iguez-Rosario, C., Frauenheim, T., Paternostro, M., \& Modi, K. (2018). Operational Markov condition for quantum processes. Physical Review Letters, 120(4), 040405. https://doi.org/10.1103/physrevlett.120.040405
+
+\bibitem{Tanimura2020} Tanimura, Y. (2020). Numerically ``exact'' approach to open quantum dynamics: The hierarchical equations of motion (HEOM). The Journal of Chemical Physics, 153(2), 020901. https://doi.org/10.1063/5.0011599
+
+\bibitem{Mangaud2018} Mangaud, E., Puthumpally-Joseph, R., Sugny, D., Meier, C., Atabek, O., \& Desouter-Lecomte, M. (2018). Non-Markovianity in the optimal control of an open quantum system described by hierarchical equations of motion. New Journal of Physics, 20(4), 043050. https://doi.org/10.1088/1367-2630/aab651
+
+\bibitem{Zhong2026} Zhong, J., \& Wang, Z. (2026). Optimal control of open-quantum-system dynamics predicted by long short-term memory. Physical Review A, 113(6), 062442. https://doi.org/10.1103/shn6-53wk
+
+\bibitem{ChenYou2025} Chen, Y., \& You, L. (2025). Optimal control of unknown collective spin systems via a neural network surrogate. Chinese Physics Letters, 42(10), 100601. https://doi.org/10.1088/0256-307x/42/10/100601
+
+\bibitem{Cao2026} Cao, L., Ge, L., Zhang, D., Wang, Y., Xu, R., Yan, Y., \& Zheng, X. (2026). Simulating non-Markovian open quantum dynamics by exploiting physics-informed neural network. The Journal of Chemical Physics, 164(19), 194101. https://doi.org/10.1063/5.0332977
+
+\bibitem{Biswas2026} Biswas, S., \& Paspalakis, E. (2026). Learning and inverting driven open quantum systems via physics-informed neural networks. Machine Learning: Science and Technology, 7(2), 025022. https://doi.org/10.1088/2632-2153/ae4b84
+
+\bibitem{Xie2026} Xie, P., Wang, K., Mitra, A., Zhu, Y., Li, X., De Jong, W. A., \& Yang, C. (2026). Predicting open quantum dynamics with data-informed quantum-classical dynamics. Physical Review Letters, 136(1), 010402. https://doi.org/10.1103/7lsx-ssjl
+
+\bibitem{Tuan2025ZAMP} Tuan, N. M., \& Meesad, P. (2025). New solutions of sixth-order Benney--Luke equation using bilinear neural network method. Zeitschrift f\"ur angewandte Mathematik und Physik, 76(4), 133. https://doi.org/10.1007/s00033-025-02516-8
+
+\bibitem{Tuan2025IJTP} Tuan, N. M. (2025). A novel softmax building method for finding solutions of Benney--Luke equation. International Journal of Theoretical Physics, 64(5), 145. https://doi.org/10.1007/s10773-025-06002-9
+
+\bibitem{Tuan2024PDEAM} Tuan, N. M., Koonprasert, S., Sirisubtawee, S., \& Meesad, P. (2024). The bilinear neural network method for solving Benney--Luke equation. Partial Differential Equations in Applied Mathematics, 10, 100682. https://doi.org/10.1016/j.padiff.2024.100682
+
+\bibitem{Tanimura1989} Tanimura, Y., \& Kubo, R. (1989). Time evolution of a quantum system in contact with a nearly Gaussian-Markoffian noise bath. Journal of the Physical Society of Japan, 58(1), 101--114. https://doi.org/10.1143/jpsj.58.101
+
+\bibitem{Lambert2023} Lambert, N., Raheja, T., Cross, S., Menczel, P., Ahmed, S., Pitchford, A., Burgarth, D., \& Nori, F. (2023). QuTiP-BoFiN: A bosonic and fermionic numerical hierarchical-equations-of-motion library with applications in light-harvesting, quantum control, and single-molecule electronics. Physical Review Research, 5(1), 013181. https://doi.org/10.1103/physrevresearch.5.013181
+
+\bibitem{Ortega2024} Ortega-Taberner, C., O'Neill, E., Butler, E., Fux, G. E., \& Eastham, P. R. (2024). Unifying methods for optimal control in non-Markovian quantum systems via process tensors. The Journal of Chemical Physics, 161(12), 124119. https://doi.org/10.1063/5.0226031
+
+\bibitem{Butler2024} Butler, E. P., Fux, G. E., Ortega-Taberner, C., Lovett, B. W., Keeling, J., \& Eastham, P. R. (2024). Optimizing performance of quantum operations with non-Markovian decoherence: The tortoise or the hare? Physical Review Letters, 132(6), 060401. https://doi.org/10.1103/physrevlett.132.060401
+
+\bibitem{Xu2026} Xu, M., Stockburger, J. T., \& Ankerhold, J. (2026). Markovian embeddings of non-Markovian open system dynamics. The Journal of Chemical Physics, 164(18), 184116. https://doi.org/10.1063/5.0331230
+
+\bibitem{Luchnikov2024} Luchnikov, I. A., Gavreev, M. A., \& Fedorov, A. K. (2024). Controlling quantum many-body systems using reduced-order modeling. Physical Review Research, 6(1), 013161. https://doi.org/10.1103/physrevresearch.6.013161
+
+\bibitem{Luchnikov2026} Luchnikov, I. A., Sonner, M., \& Abanin, D. A. (2026). Scalable tomography of many-body quantum environments with low temporal entanglement. Physical Review A, 113(5), 052611. https://doi.org/10.1103/78jc-wcqb
+
+\bibitem{ZhangTanimura2026} Zhang, Y., \& Tanimura, Y. (2026). AO-HEOM: A computational platform for non-Markovian quantum dissipative dynamics in atomic orbital spaces. The Journal of Chemical Physics, 164(2), 022501. https://doi.org/10.1063/5.0312209
+
+\bibitem{Park2025} Park, K., Jo, J., \& Tanimura, Y. (2025). System--bath modeling in vibrational spectroscopy via molecular dynamics: A machine learning framework for hierarchical equations of motion (HEOM). The Journal of Chemical Physics, 163(21), 214104. https://doi.org/10.1063/5.0300203
+
+\bibitem{Peleteiro2026} Peleteiro, F., Lima, J. V. S. K., Prado, P. M., Fanchini, F. F., \& Norambuena, A. (2026). Learning spectral density functions in open quantum systems. Physical Review A, 114(2), 022402. https://doi.org/10.1103/bqw4-317c
+
+\bibitem{Wallace2025} Wallace, S., Altmann, Y., Gerardot, B. D., Gauger, E. M., \& Bonato, C. (2025). Learning the dynamics of Markovian open quantum systems from experimental data. Physical Review Research, 7(3), 033217. https://doi.org/10.1103/m66m-lnjh
+
+\bibitem{ZhangChen2025} Zhang, J., \& Chen, L. (2025). A non-Markovian neural quantum propagator and its application in the simulation of ultrafast nonlinear spectra. Physical Chemistry Chemical Physics, 27(1), 182--189. https://doi.org/10.1039/d4cp03736g
+
+\bibitem{Vaidhyanathan2026} Vaidhyanathan, P., Marquardt, F., Mitchison, M. T., \& Ares, N. (2026). Quantum feedback control with a transformer neural network architecture. Physical Review Research, 8(1), L012043. https://doi.org/10.1103/m429-jy1j
+
+\bibitem{Kuzmanovic2026} Kuzmanovi\'c, M., Moskalenko, I., Chang, Y., Stanisavljevi\'c, O., Warren, C., Hogedal, E., Aggarwal, A., Ahmad, I., Bizn\'arov\'a, J., Dahiya, M., Rommel, M., Nylander, A., Tancredi, G., \& Paraoanu, G. S. (2026). Neural-network-based design and implementation of fast and robust quantum gates. Physical Review Applied, 26(3), 034070. https://doi.org/10.1103/4zzl-qbsf
+
+\bibitem{Choi1975} Choi, M.-D. (1975). Completely positive linear maps on complex matrices. Linear Algebra and its Applications, 10(3), 285--290. https://doi.org/10.1016/0024-3795(75)90075-0
+
+\bibitem{Horodecki1999} Horodecki, M., Horodecki, P., \& Horodecki, R. (1999). General teleportation channel, singlet fraction, and quasidistillation. Physical Review A, 60(3), 1888--1898. https://doi.org/10.1103/physreva.60.1888
+
+\bibitem{Nielsen2002} Nielsen, M. A. (2002). A simple formula for the average gate fidelity of a quantum dynamical operation. Physics Letters A, 303(4), 249--252. https://doi.org/10.1016/s0375-9601(02)01272-0
+
+\bibitem{Chen2014} Chen, C., Dong, D., Long, R., Petersen, I. R., \& Rabitz, H. A. (2014). Sampling-based learning control of inhomogeneous quantum ensembles. Physical Review A, 89(2), 023402. https://doi.org/10.1103/physreva.89.023402
+
+\bibitem{GeWu2021} Ge, X., \& Wu, R. (2021). Risk-sensitive optimization for robust quantum controls. Physical Review A, 104(1), 012422. https://doi.org/10.1103/physreva.104.012422
+
+\bibitem{Rockafellar2000} Rockafellar, R. T., \& Uryasev, S. (2000). Optimization of conditional value-at-risk. The Journal of Risk, 2(3), 21--41. https://doi.org/10.21314/jor.2000.038
+
+\bibitem{Khaneja2005} Khaneja, N., Reiss, T., Kehlet, C., Schulte-Herbr\"uggen, T., \& Glaser, S. J. (2005). Optimal control of coupled spin dynamics: design of NMR pulse sequences by gradient ascent algorithms. Journal of Magnetic Resonance, 172(2), 296--305. https://doi.org/10.1016/j.jmr.2004.11.004
+
+\bibitem{Hsiao2026} Hsiao, I., \& Teranishi, Y. (2026). Physical origins of shortest control time from feasibility boundaries in quantum control. Physical Review A, 114(2), 022614. https://doi.org/10.1103/ykx1-lysh
+
+\bibitem{Johansson2013} Johansson, J. R., Nation, P. D., \& Nori, F. (2013). QuTiP 2: A Python framework for the dynamics of open quantum systems. Computer Physics Communications, 184(4), 1234--1240. https://doi.org/10.1016/j.cpc.2012.11.019
+
+\bibitem{LinCheng2026} Lin, Z., \& Cheng, Y. (2026). A numerically exact, non-Markovian, non-Gaussian noise model for open quantum system dynamics. The Journal of Chemical Physics, 164(20), 204109. https://doi.org/10.1063/5.0331181
+
+\bibitem{Tuan2026slot} Minh Tuan, N., Meesad, P., Phi Hung, B., \& Maliyaem, M. (2026). SLOT-GUARD-LRU: A Smoothing-Aware Page Replacement Policy for Heterogeneous Slot-Based Caches. Lecture Notes in Networks and Systems, pp. 88--98. \url{https://doi.org/10.1007/978-3-032-28048-0_9}
+
+\bibitem{Tuan2026fedpuc} Tuan, N. M., \& Phi Hung, B. (2026). FedPUC: Support-Adaptive Perturbed Summary Communication for Model-Heterogeneous Federated Learning. 2026 10th International Conference on I-SMAC (IoT in Social, Mobile, Analytics and Cloud) (I-SMAC), pp. 798--803. https://doi.org/10.1109/i-smac70384.2026.11747489
+
+\bibitem{Tuan2026retarded} Tuan, N. M., \& Hung, B. P. (2026). Failure boundaries of a rigid wave prior in operator learning: a controlled study of retarded--dispersion attention. Machine Learning for Computational Science and Engineering, 2(2), 65. https://doi.org/10.1007/s44379-026-00111-w
+
+\end{thebibliography}
+
+\end{document}
